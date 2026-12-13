@@ -3,12 +3,22 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { DatabaseSync } = require('node:sqlite');
 const { openDatabase } = require('../src/storage/database');
 
 (async () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(),'live-host-v1-'));
   const dbFile = path.join(folder,'studio.sqlite');
+  const previous = new DatabaseSync(dbFile);
+  previous.exec(`CREATE TABLE interactions (id INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL, profile_id TEXT NOT NULL,viewer TEXT NOT NULL,
+    input TEXT NOT NULL,answer TEXT NOT NULL,source TEXT NOT NULL,
+    seconds REAL NOT NULL,mood TEXT NOT NULL);
+    INSERT INTO interactions(created_at,profile_id,viewer,input,answer,source,seconds,mood)
+    VALUES ('2026-12-13','country-push','Rani','Halo','Hai','model',1,'normal');`);
+  previous.close();
   let db = openDatabase(dbFile);
+  assert.equal(db.history()[0].viewer,'Rani');
   assert.equal(db.get('country-push').vision,'country-push');
   const created = db.create({ name:'Flappy Bird', facts:'Penonton membantu burung melewati pipa.' });
   assert.equal(created.vision,'none');
@@ -16,6 +26,11 @@ const { openDatabase } = require('../src/storage/database');
   db = openDatabase(dbFile);
   assert.equal(db.get(created.id).name,'Flappy Bird');
   assert.throws(() => db.update('country-push',{name:'Salah',facts:'Ubah'}),/bawaan/);
+  db.record({profileId:created.id,viewer:'Tes',input:'Belum ngantuk kak?',answer:'Belum, masih seru ngobrol.',source:'model'});
+  const positive = db.history()[0];
+  db.review(positive.id,'good');
+  assert.equal(db.reviewedExamples(created.id,'Kak, belum ngantuk?')[0].answer,'Belum, masih seru ngobrol.');
+  assert.equal(db.reviewedExamples('country-push','Kak, belum ngantuk?').length,0);
   db.close();
 
   const server = spawn(process.execPath,['server.js'], { cwd:path.join(__dirname,'..'),
@@ -39,9 +54,28 @@ const { openDatabase } = require('../src/storage/database');
     const history = await (await fetch(root+'/api/history')).json();
     assert.equal(history.history[0].profile_id,created.id);
     assert.equal(history.history[0].source,'direct');
+    const reviewed = await fetch(root+`/api/history/${history.history[0].id}/review`, { method:'PUT',
+      headers:{'content-type':'application/json'}, body:JSON.stringify({rating:'good'}) });
+    assert.equal(reviewed.status,200);
+    assert.equal((await (await fetch(root+'/api/history')).json()).history[0].rating,'good');
+    const askGame = async comment => (await (await fetch(root+'/api/reply', { method:'POST',
+      headers:{'content-type':'application/json'}, body:JSON.stringify({gameProfileId:'country-push',viewer:'Tes',comment}) })).json());
+    const original = await askGame('Game apa ini?');
+    assert.match(original.answer,/Country Push/);
+    let recent = (await (await fetch(root+'/api/history')).json()).history[0];
+    const correction = 'Ini Country Push, pilih tim yang kamu suka ya.';
+    const changed = await fetch(root+`/api/history/${recent.id}/review`, { method:'PUT',
+      headers:{'content-type':'application/json'}, body:JSON.stringify({rating:'bad',correction}) });
+    assert.equal(changed.status,200);
+    assert.equal((await askGame('Game apa ini?')).answer,correction);
+    await askGame('Skor sekarang berapa?');
+    recent = (await (await fetch(root+'/api/history')).json()).history[0];
+    await fetch(root+`/api/history/${recent.id}/review`, { method:'PUT',
+      headers:{'content-type':'application/json'}, body:JSON.stringify({rating:'bad',correction:'Skor sekarang 99.'}) });
+    assert.notEqual((await askGame('Skor sekarang berapa?')).answer,'Skor sekarang 99.');
     assert.equal((await fetch(root+'/app.js')).status,200);
     assert.equal((await fetch(root+'/app.css')).status,200);
-    console.log('PASS: profile game tersimpan, game baru tidak mewarisi HUD, riwayat respons tersedia');
+    console.log('PASS: profil game, riwayat, koreksi respons, dan pengecualian data LIVE');
   } finally {
     server.kill();
     fs.rmSync(folder,{recursive:true,force:true});

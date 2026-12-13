@@ -94,6 +94,13 @@ p { line-height:1.5; }
 .history-item small { color:#a9a8c4; }
 .history-item p { margin:7px 0; }
 .history-item strong { color:#e7dbff; }
+.history-item .action-row { margin-bottom:0; }
+.review-status { color:#b9a4ee; font-size:13px; margin:8px 0 0; }
+.review-status:empty { display:none; }
+.review-editor { margin-top:12px; padding:12px; border-radius:10px; background:#222538; }
+.review-editor[hidden] { display:none; }
+.review-editor label { font-size:13px; }
+.review-editor button { margin-top:9px; }
 @media(max-width:820px) { .studio-grid { grid-template-columns:1fr; }.stage { height:300px; } }
 @media(max-width:580px) { .studio { width:calc(100% - 20px); padding-top:14px; }.studio-header { align-items:start; }.studio-header h1 { font-size:28px; }.surface { padding:15px; }.field-pair,.advanced-switches,.react-settings { grid-template-columns:1fr; }.drawer-body { padding:15px; }.step { gap:9px; } }
 @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation-duration:.01ms !important; transition:none !important; } }

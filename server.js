@@ -230,6 +230,14 @@ function asksViewerCount(comment) {
   return /\b(?:berapa|jumlah)\b.{0,40}\b(?:penonton|viewer|orang yang nonton)\b/i.test(comment);
 }
 
+function needsCurrentFacts(comment) {
+  return asksHostName(comment) || asksHostAge(comment) || asksAiIdentity(comment) ||
+    asksViewerName(comment) || viewerLeaving(comment) || asksCurrentScore(comment) ||
+    asksCurrentLeader(comment) || asksDistanceToFinish(comment) ||
+    asksRecentGiftSender(comment) || asksRecentFollow(comment) ||
+    asksRecentJoin(comment) || asksViewerCount(comment);
+}
+
 function recentEvent(event) {
   return event && Date.now() - event.at >= 0 && Date.now() - event.at < 120000 ? event : null;
 }
@@ -336,6 +344,10 @@ async function reply(req, res) {
       recordSpoken({ ...recordContext, answer, source:'direct', mood });
       send(res, 200, { answer, mood, seconds:0, source:'direct', attempts:0 });
     };
+    // An operator's correction can replace a static response to the same
+    // question. Live facts, identity, and event-specific answers stay dynamic.
+    const corrected = !idle && !needsCurrentFacts(comment) ? store.exactCorrection(profile.id,comment) : null;
+    if (corrected && validSpokenIndonesian(corrected)) return directReply(corrected);
     if (idle && !gameEvent && /^Data HUD yang baru terverifikasi:/.test(comment) && (seenScores || seenHud || seenCars)) {
       const wins = seenScores ? `Wins Indonesia ${input.scores.indonesia}, Malaysia ${input.scores.malaysia}` : '';
       const cars = seenCars ? `mobil pendorong ${scene.carsIndonesia} lawan ${scene.carsMalaysia}` : '';
@@ -428,7 +440,10 @@ async function reply(req, res) {
       return directReply('Jumlah penonton saat ini belum terbaca di panelku, jadi aku nggak mau nebak.');
     const context = earlier.filter(item => gameRelated || !item.gameRelated)
       .map(item => `Penonton: ${item.comment}\nHost: ${item.answer}`).join('\n');
-    const examples = [...matchedExamples(input.examples, comment).slice(0, 1), ...matchedPlaybook(comment, idle)];
+    const reviewed = idle || needsCurrentFacts(comment) ? [] : store.reviewedExamples(profile.id,comment)
+      .filter(item => validSpokenIndonesian(item.answer));
+    const examples = [...reviewed, ...matchedExamples(input.examples, comment).slice(0, 1),
+      ...matchedPlaybook(comment, idle)].slice(0, 3);
     const freshLiveChat = idle && !gameEvent
       ? recentLiveChat.filter(item => item.at > lastUsedLiveChatAt && Date.now() - item.at < 5 * 60 * 1000).slice(-3)
       : [];
@@ -721,6 +736,18 @@ http.createServer((req, res) => {
   if (pathname === '/api/game-profiles' && req.method === 'GET') return send(res, 200, { profiles:store.list() });
   if (pathname === '/api/history' && req.method === 'GET') return send(res, 200, { history:store.history() });
   if (pathname === '/api/history' && req.method === 'DELETE') { store.clearHistory(); return send(res, 200, { ok:true }); }
+  const reviewPath = /^\/api\/history\/([1-9]\d{0,12})\/review$/.exec(pathname);
+  if (reviewPath && req.method === 'PUT') {
+    return void readJson(req, 1000).then(data => {
+      const correction = cleanSpoken(data.correction || '');
+      if (correction && !validSpokenIndonesian(correction)) throw new Error('Koreksi harus satu atau dua kalimat bahasa Indonesia tanpa emoji.');
+      if (data.rating === 'bad' && !correction) {
+        // A negative rating is useful for evaluation even without a replacement.
+        return send(res, 200, { review:store.review(Number(reviewPath[1]),'bad','') });
+      }
+      return send(res, 200, { review:store.review(Number(reviewPath[1]),data.rating,correction) });
+    }).catch(err => send(res, 400, { error:err.message }));
+  }
   if (pathname === '/api/game-profiles' && req.method === 'POST') {
     return void readJson(req, 5000).then(data => send(res, 201, { profile:store.create(data) }))
       .catch(err => send(res, 400, { error:err.message }));

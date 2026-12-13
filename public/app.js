@@ -1071,6 +1071,13 @@
 
     const historyList = document.getElementById('historyList');
     const historyStatus = document.getElementById('historyStatus');
+    async function saveReview(id, rating, correction = '') {
+      const response = await fetch(`/api/history/${id}/review`, { method:'PUT',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({ rating,correction }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Penilaian gagal disimpan.');
+      return data.review;
+    }
     async function loadHistory() {
       try {
         const response = await fetch('/api/history');
@@ -1082,7 +1089,38 @@
           meta.textContent = `${new Date(item.created_at).toLocaleString('id-ID')} · ${item.profile_id} · ${item.source} · ${item.seconds} detik`;
           const input = document.createElement('p'); input.textContent = `${item.viewer}: ${item.input}`;
           const reply = document.createElement('strong'); reply.textContent = `Fanny: ${item.answer}`;
-          row.append(meta,input,reply); return row;
+          const review = document.createElement('p'); review.className = 'review-status';
+          review.textContent = item.rating === 'good' ? 'Ditandai bagus.' : item.correction
+            ? `Koreksi tersimpan: ${item.correction}` : item.rating === 'bad' ? 'Kurang pas. Tulis koreksi jika ingin Fanny menirunya nanti.' : '';
+          const actions = document.createElement('div'); actions.className = 'action-row';
+          const good = document.createElement('button'); good.type = 'button'; good.textContent = 'Bagus';
+          const bad = document.createElement('button'); bad.type = 'button'; bad.className = 'subtle'; bad.textContent = 'Kurang pas';
+          const editor = document.createElement('div'); editor.className = 'review-editor'; editor.hidden = true;
+          const label = document.createElement('label'); label.textContent = 'Fanny seharusnya menjawab:';
+          const corrected = document.createElement('textarea'); corrected.maxLength = 220; corrected.rows = 2;
+          corrected.placeholder = 'Tulis jawaban yang ingin diucapkan Fanny untuk pertanyaan ini.';
+          corrected.value = item.correction || '';
+          let currentReview = { rating:item.rating, correction:item.correction || '' };
+          const save = document.createElement('button'); save.type = 'button'; save.textContent = 'Simpan koreksi';
+          const run = async (rating, answer = '') => {
+            try {
+              const value = await saveReview(item.id,rating,answer);
+              currentReview = value;
+              if (rating === 'good') corrected.value = '';
+              review.textContent = value.correction ? `Koreksi tersimpan: ${value.correction}` :
+                rating === 'good' ? 'Ditandai bagus.' : 'Ditandai kurang pas. Tambahkan koreksi agar jawaban berikutnya terbantu.';
+              historyStatus.textContent = 'Penilaian tersimpan di laptop ini.';
+            } catch (err) { historyStatus.textContent = `Gagal: ${err.message}`; }
+          };
+          good.addEventListener('click', () => { editor.hidden = true; run('good'); });
+          bad.addEventListener('click', () => { editor.hidden = false;
+            if (currentReview.rating !== 'bad' || !currentReview.correction) run('bad'); });
+          save.addEventListener('click', () => {
+            if (!corrected.value.trim()) { historyStatus.textContent = 'Isi koreksi dulu, atau cukup tandai Kurang pas.'; return; }
+            run('bad',corrected.value.trim());
+          });
+          label.append(corrected); editor.append(label,save); actions.append(good,bad);
+          row.append(meta,input,reply,review,actions,editor); return row;
         }));
         historyStatus.textContent = `${data.history.length} respons terbaru ditampilkan.`;
       } catch (err) { historyStatus.textContent = `Gagal: ${err.message}`; }

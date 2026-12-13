@@ -18,6 +18,7 @@ Aplikasi lokal untuk Fanny, host VTuber AI di TikTok LIVE. Fondasi versi 1 ini m
 - Profil game dan hingga 500 respons terakhir tersimpan lokal di `data/studio.sqlite`. Folder `data/` diabaikan Git. Untuk mencadangkan data, tutup aplikasi dulu dan salin folder tersebut.
 - Pengaturan karakter dan contoh koreksi dari demo masih berada di penyimpanan browser pada `127.0.0.1:8787`; gunakan profil browser yang sama jika ingin memakai pengaturan lama.
 - Fanny tidak belajar dengan mengubah bobot model secara otomatis. Riwayat membantu operator memilih koreksi respons secara sadar.
+- Buka **Riwayat respons** untuk menandai **Bagus** atau **Kurang pas**. Jawaban bagus dan koreksi menjadi contoh untuk pertanyaan mirip pada game yang sama. Koreksi untuk pertanyaan yang persis sama bisa mengganti jawaban tetap. Penilaian Kurang pas tanpa koreksi hanya tersimpan untuk evaluasi. Skor, gift terbaru, dan informasi LIVE tetap memakai data saat ini.
 - Pembaca layar Country Push hanya mengenali sebagian HUD. Koneksi TikTok pihak ketiga dapat gagal atau dibatasi oleh layanan luar.
 - Suara Gadis Neural memerlukan internet. Ollama berjalan lokal.
 
