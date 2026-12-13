@@ -8,7 +8,8 @@ Aplikasi lokal untuk Fanny, host VTuber AI di TikTok LIVE. Fondasi versi 1 ini m
 2. Tutup `start-host.bat` dari project demo. Kedua aplikasi memakai port `8787` dan tidak bisa berjalan bersamaan.
 3. Di folder `C:\live-host-studio`, jalankan `setup.bat` sekali untuk memasang dependensi, lalu `start-host.bat`.
 4. Buka `http://127.0.0.1:8787`. Overlay untuk LIVE Studio tetap `http://127.0.0.1:8787/overlay`.
-5. Di tab **Game**, pilih Country Push atau simpan profil baru. Pembacaan Wins otomatis hanya tersedia untuk Country Push; game lain memakai fakta yang disimpan tanpa klaim melihat layar.
+5. Di halaman utama, pilih game, pilih jendela jika pembacanya tersedia, lalu hubungkan akun saat LIVE. Tombol **Jeda Fanny** menghentikan respons otomatis sementara tanpa memutus koneksi. Untuk profil baru, buka **Atur game** di bawah kendali siaran.
+6. Pembacaan Wins otomatis hanya tersedia untuk Country Push; game lain memakai fakta yang disimpan tanpa klaim melihat layar.
 
 `npm test` menjalankan tes lokal tanpa LIVE. Jangan jalankan tes ketika aplikasi sedang terbuka karena tes memakai port yang sama.
 

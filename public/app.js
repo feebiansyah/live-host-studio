@@ -429,6 +429,34 @@
     let expressionTimer;
     let currentAudio;
     let currentSoundUrl;
+    let cancelSpeaking;
+    let audioGeneration = 0;
+    let pauseEpoch = 0;
+    let hostPaused = false;
+    const pauseHost = document.getElementById('pauseHost');
+    function updateAutomationSummary() {
+      const labels = [['auto','chat'],['autoGifts','gift'],['autoLikes','like'],['autoFollows','follow'],['autoJoins','join'],['idleChat','obrolan sepi']];
+      const enabled = labels.filter(([id]) => document.getElementById(id).checked).map(([,label]) => label);
+      document.getElementById('automationSummary').textContent = hostPaused ? 'Fanny dijeda. Event LIVE tetap terlihat.' :
+        enabled.length ? `Respons otomatis: ${enabled.join(', ')}.` : 'Semua respons otomatis dimatikan di Pengaturan lanjutan.';
+    }
+    pauseHost.addEventListener('click', () => {
+      hostPaused = !hostPaused;
+      pauseHost.textContent = hostPaused ? 'Lanjutkan Fanny' : 'Jeda Fanny';
+      pauseHost.setAttribute('aria-pressed', String(hostPaused));
+      pauseHost.classList.toggle('paused', hostPaused);
+      const state = document.getElementById('hostState');
+      state.textContent = hostPaused ? 'Dijeda' : 'Siap';
+      state.classList.toggle('paused', hostPaused);
+      if (hostPaused) {
+        pauseEpoch++;
+        reactionQueue.length = 0;
+        pendingAutoChat = pendingScoreReaction = pendingCarReaction = pendingBarReaction = null;
+        stopSound();
+        status.textContent = 'Fanny dijeda. Event LIVE masih terlihat, tetapi tidak dijawab otomatis.';
+      } else lastHostSpokeAt = Date.now();
+      updateAutomationSummary();
+    });
     function avatarEvent(speaking) {
       fetch('/api/avatar', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({speaking, mood:currentMood}) }).catch(() => {});
     }
@@ -446,6 +474,8 @@
       showFace(idle);
     }
     function stopSound({ preserveExpression = false } = {}) {
+      audioGeneration++;
+      if (cancelSpeaking) { const done = cancelSpeaking; cancelSpeaking = null; done(); }
       speechSynthesis.cancel();
       if (currentAudio) { currentAudio.pause(); currentAudio.src = ''; currentAudio = null; }
       if (currentSoundUrl) { URL.revokeObjectURL(currentSoundUrl); currentSoundUrl = null; }
@@ -488,30 +518,34 @@
     }
     document.getElementById('previewHappy').addEventListener('click', () => previewExpression('excited'));
     document.getElementById('previewSurprised').addEventListener('click', () => previewExpression('hype'));
-    async function speakEdge(text) {
+    async function speakEdge(text, generation) {
       status.textContent = 'Membuat suara Gadis Neural…';
       const response = await fetch('/api/edge', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text, mood:currentMood })
       });
+      if (generation !== audioGeneration || hostPaused) return;
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || 'Suara online gagal dibuat.');
       }
       currentSoundUrl = URL.createObjectURL(await response.blob());
+      if (generation !== audioGeneration || hostPaused) { URL.revokeObjectURL(currentSoundUrl); currentSoundUrl = null; return; }
       const player = new Audio(currentSoundUrl);
       currentAudio = player;
       await new Promise((resolve, reject) => {
+        cancelSpeaking = resolve;
         player.onplay = startTalking;
         player.onended = resolve;
         player.onerror = () => reject(new Error('Audio tidak bisa diputar.'));
         player.play().catch(reject);
-      }).finally(() => { stopSound({ preserveExpression:true }); finishTalking(); });
+      }).finally(() => { cancelSpeaking = null; stopSound({ preserveExpression:true }); finishTalking(); });
     }
     async function speak(text, mood = 'normal') {
       stopSound();
+      const generation = audioGeneration;
       currentMood = ['normal', 'excited', 'hype', 'soft', 'annoyed'].includes(mood) ? mood : 'normal';
-      if (engine.value === 'edge') return speakEdge(text);
+      if (engine.value === 'edge') return speakEdge(text,generation);
       if (!('speechSynthesis' in window)) { status.textContent = 'Suara tidak tersedia di browser ini.'; return; }
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'id-ID';
@@ -520,14 +554,16 @@
       const voice = speechSynthesis.getVoices().find(v => v.voiceURI === voiceSelect.value) || speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang));
       if (voice) utterance.voice = voice;
       await new Promise((resolve, reject) => {
+        cancelSpeaking = resolve;
         utterance.onstart = startTalking;
         utterance.onend = resolve;
         utterance.onerror = event => reject(new Error(event.error || 'Browser gagal berbicara.'));
         speechSynthesis.speak(utterance);
-      }).finally(finishTalking);
+      }).finally(() => { cancelSpeaking = null; finishTalking(); });
     }
     async function answerComment(viewer, comment, idlePrompt = false, gameEvent = false) {
       const activityAtStart = lastActivity;
+      const requestEpoch = pauseEpoch;
       button.disabled = true;
       if (!idlePrompt) lastAnswered = null;
       stopSound();
@@ -542,6 +578,7 @@
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Tidak bisa menghubungi AI.');
+        if ((hostPaused || pauseEpoch !== requestEpoch) && (idlePrompt || liveConnected)) return;
         if (idlePrompt && lastActivity !== activityAtStart) return;
         answer.textContent = data.answer;
         if (!idlePrompt) lastAnswered = { comment, answer: data.answer };
@@ -587,7 +624,8 @@
       answerComment('penonton', nextIdlePrompt(), true);
     });
     document.getElementById('simulateFollow').addEventListener('click', () => {
-      if (liveConnected || !previewMode.checked) { simulationStatus.textContent = 'Aktifkan tes lokal dan putuskan koneksi LIVE dahulu.'; return; }
+      if (liveConnected) { simulationStatus.textContent = 'Putuskan LIVE dahulu sebelum tes lokal.'; return; }
+      if (!previewMode.checked) { previewMode.checked = true; previewMode.dispatchEvent(new Event('change')); }
       const viewer = document.getElementById('viewer').value.trim();
       if (!viewer) { simulationStatus.textContent = 'Isi Nama penonton dahulu.'; return; }
       simulationStatus.textContent = `Simulasi follow dari ${viewer} dimasukkan ke antrean reaksi.`;
@@ -595,7 +633,8 @@
       else simulationStatus.textContent = 'Centang Sapa penonton yang baru follow untuk mendengar reaksinya.';
     });
     document.getElementById('simulateJoin').addEventListener('click', () => {
-      if (liveConnected || !previewMode.checked) { simulationStatus.textContent = 'Aktifkan tes lokal dan putuskan koneksi LIVE dahulu.'; return; }
+      if (liveConnected) { simulationStatus.textContent = 'Putuskan LIVE dahulu sebelum tes lokal.'; return; }
+      if (!previewMode.checked) { previewMode.checked = true; previewMode.dispatchEvent(new Event('change')); }
       const viewer = document.getElementById('viewer').value.trim();
       if (!viewer) { simulationStatus.textContent = 'Isi Nama penonton dahulu.'; return; }
       simulationStatus.textContent = `Simulasi ${viewer} masuk ke LIVE dimasukkan ke antrean sapaan.`;
@@ -611,7 +650,9 @@
       const saved = localStorage.getItem(`vtuber-toggle-${id}`);
       if (saved === 'true' || saved === 'false') toggle.checked = saved === 'true';
       toggle.addEventListener('change', () => localStorage.setItem(`vtuber-toggle-${id}`, String(toggle.checked)));
+      toggle.addEventListener('change', updateAutomationSummary);
     }
+    updateAutomationSummary();
     const likeProgress = document.getElementById('likeProgress');
     const mediumGift = document.getElementById('mediumGift');
     const bigGift = document.getElementById('bigGift');
@@ -646,6 +687,7 @@
       return String(value || fallback).replace(/[^\p{Script=Latin}\p{Number} ._-]/gu, '').trim().slice(0, 35) || fallback;
     }
     function enqueueReaction(event) {
+      if (hostPaused) return;
       const item = { ...event, at:Date.now() };
       const priority = { gift:0, follow:1, like:2, join:3 };
       const firstLowerPriority = reactionQueue.findIndex(entry => priority[entry.type] > priority[item.type]);
@@ -683,6 +725,7 @@
       return { line:`Makasih ya ${who} buat ${countText}! Senang kamu ikut meramaikan live.`, mood:'normal' };
     }
     function speakReactionIfReady() {
+      if (hostPaused) { reactionQueue.length = 0; return; }
       if (!liveConnected && !previewMode.checked) { reactionQueue.length = 0; return; }
       for (let i = reactionQueue.length - 1; i >= 0; i--) {
         const item = reactionQueue[i];
@@ -746,6 +789,7 @@
       finally { button.disabled = false; updateScoreButtons(); }
     });
     function reactToScoreChange() {
+      if (hostPaused) { pendingScoreReaction = pendingCarReaction = pendingBarReaction = null; return; }
       if (pendingScoreReaction && Date.now() - pendingScoreReaction.at > 40000) pendingScoreReaction = null;
       if (pendingBarReaction && Date.now() - pendingBarReaction.at > 40000) pendingBarReaction = null;
       if (pendingCarReaction && Date.now() - pendingCarReaction.at > 40000) pendingCarReaction = null;
@@ -884,7 +928,7 @@
       while (messages.children.length > 12) messages.lastElementChild.remove();
       const teamCommand = /^(indonesia|malaysia|1|2)$/i.test(event.comment.trim());
       const now = Date.now();
-      if (document.getElementById('auto').checked && !teamCommand) {
+      if (!hostPaused && document.getElementById('auto').checked && !teamCommand) {
         if (reactionQueue.some(item => item.type !== 'join') || button.disabled || speaking || now - lastAuto < 15000) pendingAutoChat = { viewer:event.viewer, comment:event.comment, at:now };
         else { pendingAutoChat = null; lastAuto = now; reply.click(); }
       }
@@ -892,7 +936,7 @@
     events.onerror = () => { liveStatus.textContent = 'Koneksi lokal terputus. Periksa jendela start-host.bat.'; };
     function maybeAnswerPendingChat() {
       if (!pendingAutoChat) return;
-      if (!liveConnected || !document.getElementById('auto').checked || Date.now() - pendingAutoChat.at > 45000) { pendingAutoChat = null; return; }
+      if (hostPaused || !liveConnected || !document.getElementById('auto').checked || Date.now() - pendingAutoChat.at > 45000) { pendingAutoChat = null; return; }
       if (button.disabled || speaking || reactionQueue.some(item => item.type === 'gift') || Date.now() - lastAuto < 15000) return;
       const { viewer, comment } = pendingAutoChat;
       pendingAutoChat = null;
@@ -962,7 +1006,7 @@
       return idlePrompts[idleTurn++ % idlePrompts.length];
     }
     setInterval(() => {
-      if ((!liveConnected && !previewMode.checked) || !idleChat.checked || reactionQueue.length || pendingAutoChat ||
+      if (hostPaused || (!liveConnected && !previewMode.checked) || !idleChat.checked || reactionQueue.length || pendingAutoChat ||
           pendingScoreReaction || pendingCarReaction || pendingBarReaction || button.disabled || speaking) return;
       if (Date.now() - lastChatAt < 8000 || Date.now() - lastHostSpokeAt < setting(idleInterval) * 1000) return;
       lastHostSpokeAt = Date.now();
@@ -1025,13 +1069,6 @@
     });
     loadGameProfiles().catch(err => { gameProfileStatus.textContent = `Gagal membuka database game: ${err.message}`; });
 
-    for (const tab of document.querySelectorAll('[data-tab]')) tab.addEventListener('click', () => {
-      for (const item of document.querySelectorAll('[data-tab]')) item.classList.toggle('active', item === tab);
-      for (const panel of document.querySelectorAll('.panel')) panel.hidden = panel.id !== `panel-${tab.dataset.tab}`;
-      localStorage.setItem('studio-active-tab', tab.dataset.tab);
-    });
-    document.querySelector(`[data-tab="${localStorage.getItem('studio-active-tab') || 'live'}"]`)?.click();
-
     const historyList = document.getElementById('historyList');
     const historyStatus = document.getElementById('historyStatus');
     async function loadHistory() {
@@ -1056,4 +1093,4 @@
       await fetch('/api/history', { method:'DELETE' });
       loadHistory();
     });
-    document.querySelector('[data-tab="history"]').addEventListener('click', loadHistory);
+    document.getElementById('historyDrawer').addEventListener('toggle', event => { if (event.currentTarget.open) loadHistory(); });

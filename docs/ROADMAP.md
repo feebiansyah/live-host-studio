@@ -2,7 +2,7 @@
 
 ## Sudah ada di fondasi versi 1
 
-- Panel Siaran, Game, Karakter, Uji respons, dan Riwayat.
+- Satu halaman kendali siaran; pengaturan game, karakter, uji respons, dan riwayat dapat dibuka saat dibutuhkan.
 - Profil Country Push dan game bebas; profil baru dapat dibuat, disunting, dan dihapus.
 - Pembaca HUD Country Push tetap terisolasi. Game lain tidak menerima skor atau cerita mobil yang tidak relevan.
 - Riwayat respons lokal: pertanyaan/pemicu, jawaban, waktu respons, sumber, dan mood.
