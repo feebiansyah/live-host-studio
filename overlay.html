@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Avatar transparan</title>
+  <style>
+    html, body { margin:0; width:100%; height:100%; overflow:hidden; background:transparent; }
+    .avatar { position:absolute; inset:0; transform-origin:bottom center; animation:breathe 3.2s ease-in-out infinite; }
+    .avatar[data-mood="excited"] { animation:excited 1.15s ease-in-out infinite; }
+    .avatar[data-mood="hype"] { animation:excited .7s ease-in-out infinite; }
+    img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:bottom; }
+    img[hidden] { display:none; }
+    @keyframes breathe { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-3px) scale(1.008); } }
+    @keyframes excited { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-8px) scale(1.018); } }
+  </style>
+</head>
+<body>
+  <div class="avatar"><img id="idle" src="/diam.png" alt=""><img id="talk" src="/bicara.png" alt="" hidden><img id="happy" src="/senang.webp" alt="" hidden><img id="happyClosed" src="/senang-diam.webp" alt="" hidden><img id="surprised" src="/kaget.webp" alt="" hidden><img id="surprisedClosed" src="/kaget-diam.webp" alt="" hidden></div>
+  <script>
+    const avatar = document.querySelector('.avatar');
+    const idle = document.getElementById('idle');
+    const talk = document.getElementById('talk');
+    const happy = document.getElementById('happy');
+    const happyClosed = document.getElementById('happyClosed');
+    const surprised = document.getElementById('surprised');
+    const surprisedClosed = document.getElementById('surprisedClosed');
+    let timer;
+    let linger;
+    let mood = 'normal';
+    function showFace(face) {
+      for (const image of [idle, talk, happy, happyClosed, surprised, surprisedClosed]) image.hidden = image !== face;
+    }
+    function showTalk(on) {
+      if (mood === 'hype') return showFace(on ? surprised : surprisedClosed);
+      if (mood === 'excited') return showFace(on ? happy : happyClosed);
+      showFace(on ? talk : idle);
+    }
+    function reset() { mood = 'normal'; avatar.dataset.mood = mood; showFace(idle); }
+    const events = new EventSource('/api/events');
+    events.onmessage = ({data}) => {
+      const event = JSON.parse(data);
+      if (event.type !== 'avatar') return;
+      clearInterval(timer);
+      clearTimeout(linger);
+      mood = ['normal', 'excited', 'hype', 'soft', 'annoyed'].includes(event.mood) ? event.mood : 'normal';
+      avatar.dataset.mood = mood;
+      if (event.speaking) {
+        showTalk(true);
+        let mouthOpen = true;
+        timer = setInterval(() => { mouthOpen = !mouthOpen; showTalk(mouthOpen); }, 170);
+      } else if (mood !== 'excited' && mood !== 'hype') reset();
+      else {
+        showFace(mood === 'hype' ? surprisedClosed : happyClosed);
+        linger = setTimeout(reset, 1600);
+      }
+    };
+  </script>
+</body>
+</html>

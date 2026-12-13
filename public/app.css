@@ -1,0 +1,71 @@
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #171723; color: #fff; display: grid; place-items: center; min-height: 100vh; }
+    main { width: min(94vw, 760px); padding: 24px; }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .hint { color: #c8c8d6; line-height: 1.5; margin: 0 0 16px; }
+    .stage { height: min(55vh, 520px); min-height: 300px; display: flex; justify-content: center; align-items: end; border: 1px solid #655779; border-radius: 18px; background: radial-gradient(circle at 50% 65%, #473662, #242338 68%); overflow: hidden; }
+    .avatar { position: relative; width: min(78%, 360px); height: 96%; transform-origin: bottom center; animation: breathe 3.2s ease-in-out infinite; }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+    .avatar img[hidden] { display: none; }
+    .avatar[data-mood="excited"] { animation: excited 1.15s ease-in-out infinite; }
+    .avatar[data-mood="hype"] { animation: excited .7s ease-in-out infinite; }
+    @keyframes breathe { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px) scale(1.008); } }
+    @keyframes excited { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px) scale(1.018); } }
+    label { display: block; font-size: 14px; margin: 12px 0 6px; }
+    input, textarea { width: 100%; border: 1px solid #6f6487; border-radius: 9px; padding: 10px; font: inherit; color: white; background: #28283b; }
+    textarea { min-height: 65px; resize: vertical; }
+    button { margin-top: 13px; padding: 11px 16px; border: none; border-radius: 10px; font: inherit; font-weight: 700; background: #bba4f5; cursor: pointer; }
+    button:disabled { opacity: .55; cursor: wait; }
+    #status { min-height: 24px; margin-top: 12px; color: #d5cae9; }
+    #answer { min-height: 45px; line-height: 1.5; font-weight: 600; }
+    .live { margin-top: 22px; padding: 16px; background:#272638; border:1px solid #504760; border-radius:12px; }
+    .live h2 { margin:0 0 5px; font-size:18px; }
+    .live input[type=checkbox] { width:auto; margin-right:8px; }
+    .live button { margin-right:8px; }
+    #messages { max-height:180px; overflow:auto; display:grid; gap:7px; margin-top:10px; }
+    .message { background:#343248; border-radius:8px; padding:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .message button { margin:0; padding:7px 9px; white-space:nowrap; }
+    .feedback { margin-top:14px; padding:12px; border:1px solid #504760; border-radius:12px; }
+    .feedback button { margin-right:8px; }
+    .screen { margin-top:20px; padding:16px; background:#272638; border:1px solid #504760; border-radius:12px; }
+    .screen h2 { margin:0 0 5px; font-size:18px; }
+    .screen button { margin-right:8px; }
+    .screen-preview { position:relative; margin-top:12px; border:1px solid #6f6487; border-radius:8px; overflow:hidden; }
+    .screen-preview[hidden], .screen-preview video[hidden] { display:none; }
+    .screen-preview video { display:block; width:100%; height:auto; }
+    .screen-preview canvas { position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; }
+    .react-settings { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+    .react-settings input { width:100%; }
+    @media(max-width:600px) { .react-settings { grid-template-columns:1fr; } }
+:root { color-scheme:dark; font-family:Inter,ui-sans-serif,system-ui,sans-serif; }
+body { background: radial-gradient(circle at 10% -12%, #392b61, transparent 33%), #10101b; color:#f6f3ff; display:block; }
+main { width:min(1180px, calc(100% - 32px)); margin:0 auto; padding:32px 0 80px; }
+.app-header { display:flex; gap:24px; align-items:center; justify-content:space-between; margin-bottom:28px; }
+.app-header h1 { font-size:clamp(25px,3vw,36px); letter-spacing:-.035em; margin:6px 0; }
+.app-header .hint { margin:0; }
+.eyebrow { color:#d3b8ff; font-size:12px; font-weight:750; letter-spacing:.16em; }
+.overlay-link { white-space:nowrap; padding:11px 16px; border:1px solid #746c99; border-radius:12px; color:#f4eaff; text-decoration:none; }
+.overlay-link:hover { background:#34324d; }
+.tabs { display:flex; gap:8px; overflow-x:auto; margin:0 0 20px; padding:5px; background:#201f32; border:1px solid #373451; border-radius:16px; }
+.tabs button { margin:0; flex:1; min-width:110px; background:transparent; color:#c9c4df; padding:12px 15px; }
+.tabs button.active { background:#ad8df2; color:#171225; box-shadow:0 2px 14px #aa84f440; }
+.panel { padding:24px; background:#211f32; border:1px solid #46405d; border-radius:20px; box-shadow:0 16px 42px #0a081625; }
+.panel[hidden] { display:none; }
+.panel h2 { font-size:21px; margin:4px 0 12px; }
+.panel>.stage { height:340px; min-height:220px; background:radial-gradient(circle at 50% 72%,#4d376d,#222135 68%); }
+.panel .live, .panel .screen, .panel .feedback, .profile-controls { background:#29273c; border:1px solid #514a68; }
+.panel .live { margin-top:24px; }
+.panel input:not([type=checkbox]), .panel textarea, .panel select { max-width:100%; }
+.panel select { display:block; width:100%; padding:11px; color:white; background:#28283b; border:1px solid #6f6487; border-radius:10px; font:inherit; }
+.panel button:not(:disabled):hover { filter:brightness(1.09); }
+.profile-controls { padding:16px; border-radius:14px; margin-top:18px; }
+.profile-controls button { margin-right:8px; }
+.profile-controls .hint { margin:12px 0 0; }
+.screen-preview { max-width:900px; }
+@media (max-width:650px) { main { width:calc(100% - 20px); padding-top:16px; }.panel { padding:15px; }.app-header { flex-direction:column; align-items:flex-start; }.tabs button { min-width:105px; }.panel>.stage { height:280px; } }
+.history-list { display:grid; gap:12px; margin-top:20px; }
+.history-item { padding:16px; border-radius:12px; background:#302e46; border:1px solid #514a68; line-height:1.5; }
+.history-item small { color:#bfb9d6; }
+.history-item p { margin:8px 0; }
+.history-item strong { display:block; color:#e8dbff; }

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Live Host Studio · Fanny</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <main>
+    <header class="app-header"><div><span class="eyebrow">LIVE HOST STUDIO · V1</span><h1>Fanny, siap menemani LIVE</h1><p class="hint">Atur host, game, dan interaksi dari satu tempat. Suara host keluar dari browser ini ke LIVE Studio.</p></div><a class="overlay-link" href="/overlay" target="_blank" rel="noopener">Buka overlay ↗</a></header>
+    <nav class="tabs" aria-label="Bagian studio"><button type="button" data-tab="live" class="active">Siaran</button><button type="button" data-tab="game">Game</button><button type="button" data-tab="host">Karakter</button><button type="button" data-tab="lab">Uji respons</button><button type="button" data-tab="history">Riwayat</button></nav>
+    <section class="panel" id="panel-live">
+    <div class="stage"><div class="avatar"><img id="idle" src="diam.png" alt="VTuber diam"><img id="talk" src="bicara.png" alt="VTuber berbicara" hidden><img id="happy" src="senang.webp" alt="VTuber tertawa" hidden><img id="happyClosed" src="senang-diam.webp" alt="VTuber tersenyum" hidden><img id="surprised" src="kaget.webp" alt="VTuber kaget" hidden><img id="surprisedClosed" src="kaget-diam.webp" alt="VTuber kaget diam" hidden></div></div>
+    <button id="previewHappy" type="button">Coba ekspresi senang</button>
+    <button id="previewSurprised" type="button">Coba ekspresi kaget</button>
+    <section class="live">
+      <h2>Komentar TikTok LIVE</h2>
+      <p class="hint">Hubungkan hanya saat akunmu sedang LIVE. Koneksi ini membaca komentar, gift, like, dan follow; tidak mengirim chat atau gift.</p>
+      <label for="username">Username TikTok akun yang live (tanpa @)</label>
+      <input id="username" placeholder="contoh: namaakunmu" autocomplete="off">
+      <button id="connect">Hubungkan komentar</button>
+      <button id="disconnect">Putuskan</button>
+      <p id="liveStatus" role="status">Belum terhubung.</p>
+      <label><input type="checkbox" id="auto" checked> Jawab komentar otomatis (maksimal satu jawaban setiap 15 detik; pesan pilih tim dilewati)</label>
+      <label><input type="checkbox" id="autoGifts" checked> Ucapkan terima kasih saat ada gift (maksimal sekali setiap 20 detik)</label>
+      <label><input type="checkbox" id="autoLikes" checked> Ucapkan terima kasih saat satu penonton mencapai target like</label>
+      <label><input type="checkbox" id="autoFollows" checked> Sapa penonton yang baru follow</label>
+      <label><input type="checkbox" id="autoJoins" checked> Sambut penonton yang masuk (dibatasi agar chat tetap didahulukan)</label>
+      <p class="hint">Sapaan masuk paling sering sekali per 35 detik dan hanya untuk event masuk yang benar-benar diterima dari TikTok.</p>
+      <p id="joinStatus" class="hint" role="status">Belum ada penonton masuk yang terbaca.</p>
+      <p id="likeProgress" class="hint" role="status">Belum ada event like yang terbaca dalam sesi ini.</p>
+      <div class="react-settings">
+        <label for="mediumGift">Gift seru mulai total koin<input id="mediumGift" type="number" min="2" max="999999" value="10"></label>
+        <label for="bigGift">Gift heboh mulai total koin<input id="bigGift" type="number" min="3" max="999999" value="100"></label>
+        <label for="likeGoal">Target like per penonton<input id="likeGoal" type="number" min="10" max="1000" value="50"></label>
+      </div>
+      <label for="giftPrices">Harga gift manual (opsional, satu per baris: nama gift = koin per gift)</label>
+      <textarea id="giftPrices" maxlength="2000" placeholder="Rose = 1&#10;TikTok = 1"></textarea>
+      <p class="hint">Isi hanya gift yang Anda tahu harganya dari TikTok. Harga dari event LIVE dipakai lebih dulu; daftar manual mengisi yang kosong. Tingkat reaksi dihitung dari harga satu gift × jumlah gift. Jika harga tetap tidak diketahui, host tidak menyebut koin. Like dihitung per penonton dalam satu rangkaian (jeda maksimal 90 detik).</p>
+      <label><input type="checkbox" id="idleChat" checked> Host aktif membuka obrolan saat belum ada yang perlu dijawab</label>
+      <label for="idleInterval">Jeda antartopik host (detik)</label>
+      <input id="idleInterval" type="number" min="25" max="120" value="40">
+      <p class="hint">Awalnya sekitar 40 detik setelah host selesai bicara. Jika jendela game dipilih dan HUD terbaca, host juga menyebut angka Wins, mobil pendorong, atau arah dorongan yang terverifikasi. Gift dan chat didahulukan; sapaan sosial, perubahan game, lalu obrolan sepi menyusul.</p>
+      <p class="hint">Host mengingat beberapa topik dari chat nyata hingga 5 menit dalam sesi ini. Ingatan hanya ada di aplikasi lokal dan hilang saat koneksi LIVE diputus.</p>
+      <button id="forgetChat" type="button">Lupakan obrolan sesi ini</button>
+      <p id="memoryStatus" class="hint" role="status"></p>
+      <div id="messages"></div>
+    </section>
+    </section>
+    <section class="panel" id="panel-game" hidden>
+    <section class="screen">
+      <h2>Lihat pertandingan dari jendela game</h2>
+      <p class="hint" id="visionHelp">Country Push: pilih jendela Asure. Pembaca mengenali Wins, mobil pendorong, dan arah bar VS. Game lain tetap dapat dipakai untuk chat; pembaca layar khususnya ditambahkan nanti.</p>
+      <button id="pickGame" type="button">Pilih jendela game</button>
+      <button id="stopGame" type="button" disabled>Berhenti melihat</button>
+      <button id="autoWins" type="button" disabled>Cari kotak Wins otomatis</button>
+      <button id="markLeft" type="button" disabled>Tandai Wins Indonesia</button>
+      <button id="markRight" type="button" disabled>Tandai Wins Malaysia</button>
+      <button id="readScores" type="button" disabled>Baca skor sekarang</button>
+      <button id="sayScores" type="button" disabled>Bacakan kondisi sekarang</button>
+      <label><input id="autoScores" type="checkbox" checked> Baca otomatis setiap 8 detik</label>
+      <label><input id="extraHud" type="checkbox" checked> Baca mobil pendorong dan arah dorongan Country Push (matikan jika terasa berat)</label>
+      <label><input id="scoreReactions" type="checkbox" checked> Host komentari perubahan skor, jumlah mobil, dan arah dorongan saat LIVE</label>
+      <p class="hint" id="screenStatus" role="status">Belum memilih jendela game.</p>
+      <div id="screenPreview" class="screen-preview" hidden>
+        <video id="screenVideo" autoplay muted playsinline></video>
+        <canvas id="screenCanvas"></canvas>
+      </div>
+    </section>
+    <div class="profile-controls"><label for="gameProfile">Profil game aktif</label><select id="gameProfile"></select><label for="newGameName">Nama game baru</label><input id="newGameName" maxlength="60" placeholder="Misalnya: Flappy Bird"><button type="button" id="saveGameProfile">Simpan sebagai game baru</button><button type="button" id="updateGameProfile">Simpan perubahan</button><button type="button" id="deleteGameProfile">Hapus profil ini</button><p id="gameProfileStatus" role="status" class="hint">Memuat profil game…</p></div>
+    <label for="game">Fakta game (ubah jika kamu memakai game lain)</label>
+    <textarea id="game">Country Push. Penonton mengetik indonesia atau malaysia untuk memilih tim. Like dan gift memicu event bus sesuai aturan yang ditampilkan di game. Jangan menyebut angka atau efek gift yang belum diberikan.</textarea>
+    </section>
+    <section class="panel" id="panel-host" hidden>
+    <h2>Karakter Fanny</h2>
+    <label for="persona">Sifat utama host</label>
+    <textarea id="persona" maxlength="450">Fanny itu ceria, cepat nyambung kalau diajak bercanda, sedikit jahil dan kompetitif saat game memanas. Dia gampang ketawa, bisa menertawakan dirinya sendiri kalau salah, tapi perhatian kalau ada penonton cerita serius. Perasaannya tidak selalu riang; kalau diledek bisa pura-pura sebal, lalu luluh kalau diajak baik-baik.</textarea>
+    <label for="hostName">Nama host</label><input id="hostName" maxlength="30" value="Fanny" autocomplete="off">
+    <label for="hostAge">Umur karakter (minimal 18)</label><input id="hostAge" type="number" min="18" max="99" value="21">
+    <label for="hostBio">Identitas dan cerita karakter</label>
+    <textarea id="hostBio" maxlength="1000">Fanny adalah karakter VTuber AI berumur 21 tahun yang suka game interaktif dan ngobrol santai dengan penonton. Dia suka musik yang bikin semangat, camilan pedas, dan candaan receh. Saat pertandingan seru dia mudah terbawa suasana, kadang membela tim yang tertinggal dan penasaran melihat penonton membalik keadaan. Saat chat sepi dia memulai topik ringan dari hal sehari-hari, bukan terus meminta like atau gift. Kota asal, keluarga, sekolah, dan pengalaman hidupnya belum ditetapkan; jangan mengarang fakta itu.</textarea>
+    <label for="hostSpeech">Cara bicara sehari-hari</label>
+    <textarea id="hostSpeech" maxlength="500">Pakai aku-kamu. Jawab inti komentar dulu, lalu boleh nyeletuk atau balik bertanya kalau pas. Santai seperti streamer Indonesia: 'ih', 'duh', 'buset', atau 'wkwk' sewajarnya, tidak setiap kalimat. Bervariasi antara singkat, semangat, dan pelan sesuai mood. Jangan terdengar seperti pembawa acara, jangan pakai bahasa resmi atau ajakan memilih tim berulang-ulang.</textarea>
+    <label for="hostReactions">Kebiasaan dan respons saat digoda</label>
+    <textarea id="hostReactions" maxlength="500">Komentar lucu dibalas spontan, kadang tertawa kecil. Diledek ringan: pura-pura kesal lalu balas jahil, tanpa menghina. Spam berulang: tegur singkat dan tegas, lalu lanjut obrolan. Penonton sedih: turunkan energi, dengarkan dan jawab dengan empati. Saat ada kejutan game yang benar-benar teramati: kaget atau heboh; saat skor tidak pasti, jangan mengaku tahu. Sapa penonton baru dengan hangat tanpa membaca nama pada setiap jawaban.</textarea>
+    <p class="hint">Profil ini tersimpan di browser laptopmu dan dipakai untuk menyusun jawaban. Isi hanya cerita yang ingin diketahui penonton; AI tidak otomatis belajar dari chat.</p>
+    <label for="model">Model otak host</label>
+    <select id="model" style="width:100%;border:1px solid #6f6487;border-radius:9px;padding:10px;font:inherit;color:white;background:#28283b">
+      <option value="qwen2.5:7b-instruct">Qwen 2.5 7B (yang sudah terpasang)</option>
+      <option value="qwen3:4b-instruct">Qwen 3 4B Instruct (uji respons lebih baru)</option>
+    </select>
+    <p class="hint">Untuk model kedua, jalankan sekali: ollama pull qwen3:4b-instruct. Pilihan ini tetap tersimpan di browser.</p>
+    </section>
+    <section class="panel" id="panel-lab" hidden>
+    <h2>Uji respons tanpa LIVE</h2>
+    <label for="viewer">Nama penonton</label><input id="viewer" value="Rani" maxlength="40">
+    <label for="comment">Komentar contoh</label><input id="comment" value="Kak, ini game apa dan cara ikutan gimana?" maxlength="300">
+    <label for="engine">Mesin suara</label>
+    <select id="engine" style="width:100%;border:1px solid #6f6487;border-radius:9px;padding:10px;font:inherit;color:white;background:#28283b">
+      <option value="chrome">Suara browser (lama)</option>
+      <option value="edge">Gadis Neural — perempuan Indonesia (online)</option>
+    </select>
+    <div id="browserSettings">
+    <label for="voice">Suara host</label>
+    <select id="voice" style="width:100%;border:1px solid #6f6487;border-radius:9px;padding:10px;font:inherit;color:white;background:#28283b"></select>
+    </div>
+    <button id="previewVoice" type="button">Dengar contoh suara</button>
+    <p class="hint" id="voiceHint">Memeriksa suara yang tersedia di browser…</p>
+    <button id="ask">Buat jawaban &amp; bicara</button>
+    <div id="status" role="status"></div>
+    <p id="answer" aria-live="polite"></p>
+    <section class="feedback">
+      <strong>Tes host tanpa LIVE</strong>
+      <p class="hint">Isi Nama penonton dan Komentar contoh di atas. Simulasi ini hanya di laptopmu; tidak mengirim komentar atau follow ke TikTok.</p>
+      <label><input id="previewMode" type="checkbox" style="width:auto"> Jalankan obrolan otomatis untuk tes lokal</label>
+      <button id="simulateChat" type="button">Simulasikan chat &amp; jawab</button>
+      <button id="simulateTopic" type="button">Host sambung topik sekarang</button>
+      <button id="simulateFollow" type="button">Simulasikan follow</button>
+      <button id="simulateJoin" type="button">Simulasikan penonton masuk</button>
+      <p id="simulationStatus" class="hint" role="status"></p>
+    </section>
+    <section class="feedback">
+      <strong>Bentuk gaya host dari jawaban yang kamu suka</strong>
+      <p class="hint">Simpan contoh setelah menjawab komentar. Contoh disimpan di browser ini, lalu dipakai sebagai acuan saat ada komentar serupa; bobot model tidak berubah.</p>
+      <button id="saveGood" type="button">Simpan jawaban bagus</button>
+      <label for="correction">Atau tulis jawaban yang seharusnya</label>
+      <textarea id="correction" maxlength="220" placeholder="Contoh: Belum nih, masih seru ngobrol sama kalian. Kamu udah ngantuk?"></textarea>
+      <button id="saveCorrection" type="button">Simpan koreksi</button>
+      <button id="clearExamples" type="button">Hapus semua contoh</button>
+      <p id="feedbackStatus" class="hint" role="status"></p>
+    </section>
+    </section>
+    <section class="panel" id="panel-history" hidden>
+      <h2>Riwayat respons Fanny</h2>
+      <p class="hint">Hanya disimpan di laptop ini, maksimal 500 ucapan terakhir. Berguna untuk mencari jawaban yang meleset; tidak dipakai melatih model secara otomatis.</p>
+      <button id="refreshHistory" type="button">Muat ulang riwayat</button>
+      <button id="clearHistory" type="button">Hapus riwayat</button>
+      <p id="historyStatus" role="status" class="hint"></p>
+      <div id="historyList" class="history-list"></div>
+    </section>
+  </main>
+  <script src="/hud-reader.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
