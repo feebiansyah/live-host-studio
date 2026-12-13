@@ -23,8 +23,8 @@ function openDatabase(file = process.env.STUDIO_DB_PATH || path.join(__dirname, 
       rating TEXT NOT NULL CHECK(rating IN ('good','bad')),
       correction TEXT NOT NULL DEFAULT '', reviewed_at TEXT NOT NULL
     );`);
-  const insert = db.prepare(`INSERT OR IGNORE INTO game_profiles (id,name,facts,vision,config,built_in)
-    VALUES (?,?,?,?,?,1)`);
+  const insert = db.prepare(`INSERT INTO game_profiles (id,name,facts,vision,config,built_in)
+    VALUES (?,?,?,?,?,1) ON CONFLICT(id) DO UPDATE SET config=excluded.config WHERE game_profiles.built_in=1`);
   for (const profile of defaultProfiles) {
     const { id,name,facts,vision,...config } = profile;
     insert.run(id,name,facts,vision,JSON.stringify(config));

@@ -7,11 +7,9 @@ const defaultProfiles = [
     teams: ['Indonesia', 'Malaysia'],
     joinLine: 'Lagi Country Push nih, kamu mau dukung tim yang mana?',
     idleTopics: [
-      'Ajak penonton memilih Indonesia atau Malaysia lewat komentar tanpa mengaku ada penonton baru.',
-      'Bahas persaingan dua tim tanpa menebak skor atau gerakan saat ini.',
-      'Ajak tap layar dengan santai tanpa menjanjikan efek game.',
-      'Ajak penonton menebak tim mana yang akan unggul tanpa mengarang kejadian.',
-      'Sebut gift sebagai pilihan untuk meramaikan permainan, tanpa memaksa.'
+      'Ajak penonton memilih tim Indonesia atau Malaysia lewat komentar.',
+      'Bahas persaingan dua tim di Country Push tanpa menebak skor atau gerakan saat ini.',
+      'Ajak penonton menebak ronde berikutnya tanpa mengarang kejadian layar.'
     ]
   },
   {
@@ -22,10 +20,9 @@ const defaultProfiles = [
     teams: [],
     joinLine: 'Welcome, lagi santai main game sambil ngobrol nih.',
     idleTopics: [
-      'Ajak yang menonton cerita tentang game yang sedang dimainkan tanpa mengarang kejadian.',
-      'Tanya pendapat penonton tentang permainan ini secara santai.',
-      'Ajak tap layar jika suka obrolannya, tanpa klaim efek game.',
-      'Ajak penonton memberi ide topik chat, jangan minta gift berulang.'
+      'Ajak penonton membahas cara bermain game dari fakta profil tanpa mengarang kejadian layar.',
+      'Ajak penonton memprediksi langkah berikutnya di game tanpa mengarang skor.',
+      'Tanyakan pilihan strategi penonton untuk permainan ini, tetap fokus pada game.'
     ]
   }
 ];

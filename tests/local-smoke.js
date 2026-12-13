@@ -20,7 +20,8 @@ const mock = http.createServer(async (req, res) => {
   requests.push(data);
   const question = data.messages[1].content;
   const latest = question.match(/Penonton bernama [^\n]+ menulis: ([^\n]+)/)?.[1] || question;
-  const attemptKey = latest.includes('Tema usulan: Uji suasana sepi') ? 'idle-sepi' : latest;
+  const attemptKey = latest.includes('Tema usulan: Uji suasana sepi') ? 'idle-sepi'
+    : latest.includes('Tema usulan: Uji topik game') ? 'idle-game' : latest;
   const attempt = (attempts.get(attemptKey) || 0) + 1;
   attempts.set(attemptKey, attempt);
   const content = latest.includes('huruf lain')
@@ -28,6 +29,9 @@ const mock = http.createServer(async (req, res) => {
     : latest.includes('Tema usulan: Uji suasana sepi') ? attempt === 1
       ? 'Makasih gift barusan, Rani! Ayo tim Indonesia semangat!'
       : 'Chat lagi adem nih, kalian lagi dukung tim Indonesia atau Malaysia?'
+    : latest.includes('Tema usulan: Uji topik game') ? attempt === 1
+      ? 'Kamu udah makan belum? Aku lagi dengerin musik nih.'
+      : 'Di Country Push, kamu dukung tim Indonesia atau Malaysia buat ronde berikutnya?'
     : latest.includes('capek banget') ? attempt === 1
       ? 'Rani, udah capek ya? Aku ngerti, tadi game juga seru-seru gitu kan. Aih, rasanya aku juga pengin nangis sama kamu.'
       : 'Duh, berat ya. Istirahat sebentar nggak apa-apa, aku temenin ngobrol.'
@@ -198,6 +202,13 @@ async function main() {
     const idle = await post('/api/reply', { ...input, viewer:'penonton', comment:'Uji suasana sepi', idle:true });
     assert.doesNotMatch(idle.answer, /makasih gift|barusan/i);
     assert.equal(idle.attempts, 2);
+    const gameIdle = await post('/api/reply', { ...input, viewer:'penonton', comment:'Uji topik game', idle:true });
+    assert.equal(gameIdle.source, 'model');
+    assert.equal(gameIdle.attempts, 2);
+    assert.match(gameIdle.answer, /Country Push|Indonesia|Malaysia/);
+    const idleRequest = requests.at(-1).messages;
+    assert.match(idleRequest[0].content, /bicarakan hanya Country Push/);
+    assert.doesNotMatch(idleRequest[1].content, /Obrolan nyata yang baru muncul di chat/);
     const score = await post('/api/reply', { ...input, comment:'sekarang Indonesia menang berapa kali?' });
     assert.match(score.answer, /belum kebaca/i);
     const leaderUnknown = await post('/api/reply', { ...input, comment:'tim mana unggul sekarang?' });

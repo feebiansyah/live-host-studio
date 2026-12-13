@@ -23,6 +23,7 @@
     const screenCanvas = document.getElementById('screenCanvas');
     const screenPreview = document.getElementById('screenPreview');
     const screenStatus = document.getElementById('screenStatus');
+    const visionResult = document.getElementById('visionResult');
     const scoreAreas = { left:null, right:null };
     let manualWins = false;
     let autoBoxMisses = 0;
@@ -71,6 +72,7 @@
       verifiedBar = null;
       lastVerifiedBar = null;
       pendingBarReaction = null;
+      visionResult.textContent = 'Data layar direset. Menunggu dua pembacaan skor yang sama sebelum dipakai host.';
     }
     function updateScoreButtons() {
       const active = Boolean(screenStream);
@@ -94,6 +96,7 @@
       resetScores();
       updateScoreButtons();
       screenStatus.textContent = 'Pembacaan game dihentikan.';
+      visionResult.textContent = 'Scan berhenti. Host tidak memakai skor layar yang lama.';
     }
     function drawScoreAreas() {
       if (!screenStream || !screenCanvas.width) return;
@@ -132,6 +135,8 @@
       updateScoreButtons();
       screenStatus.textContent = boxes ? 'Kotak Wins ditemukan otomatis. Klik Baca skor sekarang; tandai manual bila posisinya keliru.'
         : 'Kotak Wins belum ditemukan. Pastikan jendela Country Push terlihat, atau tandai kedua angka Wins manual.';
+      visionResult.textContent = boxes ? 'Area angka Wins ditemukan. Ini belum hasil OCR; tunggu dua pembacaan yang sama.'
+        : 'Area Wins belum ditemukan otomatis. Tandai kedua angka manual atau tampilkan papan skor penuh.';
     }
     document.getElementById('pickGame').addEventListener('click', async () => {
       if (!isCountryPush()) { screenStatus.textContent = 'Game ini belum punya pembaca layar. Host tetap memakai fakta game untuk menjawab chat.'; return; }
@@ -195,6 +200,8 @@
       resetScores();
       updateScoreButtons();
       screenStatus.textContent = scoreAreas.left && scoreAreas.right ? 'Dua angka Wins sudah ditandai. Klik Baca skor sekarang.' : 'Area pertama tersimpan. Tandai angka Wins tim lainnya.';
+      visionResult.textContent = scoreAreas.left && scoreAreas.right
+        ? 'Area manual siap. Klik Baca skor; hasil belum terverifikasi.' : 'Tandai angka tim kedua untuk mulai OCR.';
     });
     function scoreImage(area, gray = false) {
       const canvas = document.createElement('canvas');
@@ -232,6 +239,7 @@
       updateScoreButtons();
       const stream = screenStream;
       screenStatus.textContent = 'Sedang membaca dua angka skor…';
+      visionResult.textContent = 'OCR sedang membaca angka Wins…';
       try {
         if (!manualWins) {
           const boxes = isCountryPush() ? detectWinAreas() : null;
@@ -239,6 +247,8 @@
             autoBoxMisses++;
             if (!scoreAreas.left || !scoreAreas.right || autoBoxMisses > 3) {
               screenStatus.textContent = 'Kotak Wins belum ditemukan. Pastikan seluruh papan skor terlihat, atau tandai kedua angka Wins manual.';
+              visionResult.textContent = activeScores() ? 'Pencarian area gagal; skor terverifikasi terakhir masih berlaku sebentar.'
+                : 'Scan gagal: area Wins belum ditemukan. Host tidak akan menyebut skor.';
               return;
             }
             screenStatus.textContent = 'Pencarian kotak sesaat gagal; mencoba posisi Wins terakhir.';
@@ -312,7 +322,15 @@
           : manualWins ? 'Angka Wins belum jelas. Tandai ulang kotak manual tepat pada angka Wins.'
             : 'Angka Wins otomatis belum jelas. Tandai kedua angka Wins manual jika tetap gagal.';
         screenStatus.textContent = `${winsText}${barText}${carText}`;
-      } catch (err) { if (stream === screenStream) screenStatus.textContent = err.message; }
+        visionResult.textContent = candidateCount >= 2 && activeScores()
+          ? `OCR terverifikasi pukul ${new Date(verifiedScore.at).toLocaleTimeString('id-ID')}: Wins Indonesia ${verifiedScore.indonesia}, Malaysia ${verifiedScore.malaysia}.${carText}${barText}`
+          : winsReadable ? `OCR sementara: Indonesia ${data.left.score}, Malaysia ${data.right.score}. Menunggu satu pembacaan sama lagi.`
+            : activeScores() ? 'OCR saat ini belum jelas; skor terakhir masih berlaku sebentar.'
+              : 'OCR belum berhasil membaca kedua angka Wins. Host tidak akan menebak skor.';
+      } catch (err) { if (stream === screenStream) {
+        screenStatus.textContent = err.message;
+        visionResult.textContent = `Scan gagal: ${err.message}`;
+      } }
       finally { readingScore = false; updateScoreButtons(); }
     }
     document.getElementById('readScores').addEventListener('click', readGameScores);
@@ -963,16 +981,12 @@
       localStorage.setItem('vtuber-idleInterval', idleInterval.value);
     });
     const idlePrompts = [
-      'Chat lagi sepi. Ajak yang menonton pilih Indonesia atau Malaysia lewat komentar; jangan mengaku ada penonton baru.',
-      'Bercanda soal persaingan mobil Indonesia dan Malaysia tanpa menebak skor atau gerakan terkini. Ajak penonton berkomentar.',
-      'Ajak tap tap layar dengan santai untuk meramaikan LIVE, tanpa mengklaim jumlah like atau efek yang tidak pasti.',
-      'Tanyakan tim mana yang menurut penonton bakal lebih dulu menang; jangan mengarang perubahan papan skor.',
-      'Komentari suasana chat yang masih adem, lalu tanyakan siapa yang diam-diam dukung tim Indonesia atau Malaysia.',
-      'Sebut gift sebagai pilihan untuk yang ingin meramaikan permainan, tanpa memaksa atau menjanjikan efek tertentu.',
-      'Ajak penonton tebak apakah tim yang tertinggal bisa membalik keadaan, tanpa mengaku tahu posisi sekarang.',
-      'Tanya penonton mau jadi komentator atau langsung ikut pilih tim di chat. Buat terasa spontan.',
-      'Bercanda tentang deg-degan melihat dua mobil saling dorong; jangan menyatakan kejadian baru.',
-      'Undang penonton mengajak teman ikut dukung tim, tanpa mengklaim ada orang yang baru masuk.'
+      'Ajak penonton memilih tim Indonesia atau Malaysia di Country Push. Jangan menyebut skor jika belum terverifikasi.',
+      'Ajak penonton menebak tim mana yang akan lebih kuat mendorong mobil. Jangan mengaku mobil bergerak saat ini.',
+      'Bahas persaingan Indonesia dan Malaysia sebagai prediksi ronde berikutnya, bukan kejadian yang sedang terlihat.',
+      'Ajak penonton memilih tim di komentar dan menjelaskan alasannya. Tetap fokus pada Country Push.',
+      'Bahas kemungkinan tim tertinggal bisa membalikkan ronde tanpa mengarang siapa yang sekarang tertinggal.',
+      'Ajak penonton memperhatikan mobil pendorong dan penanda VS, tanpa menyebut angka atau arah bila belum terbaca.'
     ];
     let lastSceneCommentaryAt = 0;
     let lastSceneCommentaryKey = '';
@@ -998,8 +1012,8 @@
       }
       if (!isCountryPush()) {
         const topics = activeProfile.idleTopics?.length ? activeProfile.idleTopics : [
-          `Ajak penonton ngobrol soal ${activeProfile.name} tanpa mengaku melihat kejadian game.`,
-          'Ajak penonton memberi topik chat atau tap layar dengan santai.'
+          `Bahas cara bermain ${activeProfile.name} berdasarkan fakta profil saja; jangan mengaku melihat kejadian layar.`,
+          `Ajak penonton memprediksi langkah berikutnya dalam ${activeProfile.name} tanpa mengarang kejadian.`
         ];
         return topics[idleTurn++ % topics.length];
       }
@@ -1031,6 +1045,7 @@
       document.getElementById('visionHelp').textContent = isCountryPush()
         ? 'Country Push: pilih jendela Asure. Pembaca mengenali Wins, mobil pendorong, dan arah bar VS. Jika gagal, tandai angka Wins manual.'
         : `Belum ada pembaca layar untuk ${profile.name}. Host tetap dapat menjawab chat sesuai fakta game di bawah; tidak akan mengaku melihat skor.`;
+      if (!isCountryPush()) visionResult.textContent = `Belum ada pembaca layar untuk ${profile.name}. Host memakai fakta profil saja.`;
       document.getElementById('pickGame').disabled = !isCountryPush();
       document.getElementById('updateGameProfile').disabled = profile.builtIn;
       document.getElementById('deleteGameProfile').disabled = profile.builtIn;
