@@ -538,34 +538,74 @@
     document.getElementById('previewHappy').addEventListener('click', () => previewExpression('excited'));
     document.getElementById('previewSurprised').addEventListener('click', () => previewExpression('hype'));
     async function speakEdge(text, generation) {
-      status.textContent = 'Membuat suara Gadis Neural…';
-      const response = await fetch('/api/edge', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, mood:currentMood })
-      });
-      if (generation !== audioGeneration || hostPaused) return;
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Suara online gagal dibuat.');
+      let response;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (generation !== audioGeneration || hostPaused) return;
+        status.textContent = attempt ? 'Suara online terputus; mencoba sekali lagi…' : 'Membuat suara Gadis Neural…';
+        try {
+          response = await fetch('/api/edge', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text, mood:currentMood }), signal:AbortSignal.timeout(32000)
+          });
+          if (generation !== audioGeneration || hostPaused) return;
+          if (response.ok) break;
+          if (![429, 502, 503, 504].includes(response.status) || attempt) {
+            const data = await response.json().catch(() => ({}));
+            throw new Error(data.error || 'Suara online gagal dibuat.');
+          }
+        } catch (err) {
+          if (attempt || (response && ![429, 502, 503, 504].includes(response.status))) throw err;
+        }
+        await new Promise(resolve => setTimeout(resolve, 900));
       }
+      if (generation !== audioGeneration || hostPaused) return;
       currentSoundUrl = URL.createObjectURL(await response.blob());
       if (generation !== audioGeneration || hostPaused) { URL.revokeObjectURL(currentSoundUrl); currentSoundUrl = null; return; }
       const player = new Audio(currentSoundUrl);
       currentAudio = player;
-      await new Promise((resolve, reject) => {
-        cancelSpeaking = resolve;
-        player.onplay = startTalking;
-        player.onended = resolve;
-        player.onerror = () => reject(new Error('Audio tidak bisa diputar.'));
-        player.play().catch(reject);
-      }).finally(() => { cancelSpeaking = null; stopSound({ preserveExpression:true }); finishTalking(); });
+      let completed = false;
+      try {
+        await new Promise((resolve, reject) => {
+          cancelSpeaking = resolve;
+          player.onplay = () => { if (generation === audioGeneration) startTalking(); };
+          player.onended = resolve;
+          player.onerror = () => reject(new Error('Audio tidak bisa diputar.'));
+          player.play().catch(reject);
+        });
+        completed = true;
+      } finally {
+        if (generation === audioGeneration) {
+          cancelSpeaking = null;
+          player.pause();
+          player.src = '';
+          currentAudio = null;
+          URL.revokeObjectURL(currentSoundUrl);
+          currentSoundUrl = null;
+          if (completed) finishTalking();
+          else { speaking = false; clearInterval(mouthTimer); resetExpression(); avatarEvent(false); }
+        }
+      }
     }
     async function speak(text, mood = 'normal') {
       stopSound();
       const generation = audioGeneration;
       currentMood = ['normal', 'excited', 'hype', 'soft', 'annoyed'].includes(mood) ? mood : 'normal';
-      if (engine.value === 'edge') return speakEdge(text,generation);
-      if (!('speechSynthesis' in window)) { status.textContent = 'Suara tidak tersedia di browser ini.'; return; }
+      if (engine.value === 'edge') {
+        try { return await speakEdge(text,generation); }
+        catch (err) {
+          if (generation !== audioGeneration || hostPaused) return;
+          console.warn('Gadis Neural gagal; mencoba suara browser:', err);
+          if (!('speechSynthesis' in window)) throw err;
+          status.textContent = 'Suara online gagal; memakai suara browser cadangan…';
+          await speakBrowser(text, generation);
+          if (generation === audioGeneration) status.textContent = 'Selesai dengan suara browser cadangan.';
+          return;
+        }
+      }
+      return speakBrowser(text, generation);
+    }
+    async function speakBrowser(text, generation) {
+      if (!('speechSynthesis' in window)) throw new Error('Suara browser tidak tersedia.');
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = 'id-ID';
       utterance.rate = { normal:1.03, excited:1.09, hype:1.15, soft:0.94, annoyed:1.1 }[currentMood];
@@ -578,17 +618,16 @@
         utterance.onend = resolve;
         utterance.onerror = event => reject(new Error(event.error || 'Browser gagal berbicara.'));
         speechSynthesis.speak(utterance);
-      }).finally(() => { cancelSpeaking = null; finishTalking(); });
+      }).finally(() => { if (generation === audioGeneration) { cancelSpeaking = null; finishTalking(); } });
     }
     async function answerComment(viewer, comment, idlePrompt = false, gameEvent = false) {
       const chatAtStart = lastChatAt;
       const reactionAtStart = lastReactionAt;
       const requestEpoch = pauseEpoch;
       button.disabled = true;
-      if (!idlePrompt) lastAnswered = null;
       stopSound();
-      answer.textContent = '';
       status.textContent = 'AI sedang menyusun jawaban…';
+      let generated = false;
       try {
         const response = await fetch('/api/reply', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -601,10 +640,16 @@
         if ((hostPaused || pauseEpoch !== requestEpoch) && (idlePrompt || liveConnected)) return;
         if (idlePrompt && (lastChatAt !== chatAtStart || lastReactionAt !== reactionAtStart)) return;
         answer.textContent = data.answer;
+        generated = true;
         if (!idlePrompt) lastAnswered = { comment, answer: data.answer };
         status.textContent = `AI menjawab dalam ${data.seconds || '?'} detik.`;
         await speak(data.answer, data.mood);
-      } catch (err) { status.textContent = `Gagal: ${err.message}`; }
+      } catch (err) {
+        status.textContent = generated
+          ? `Gagal mengucapkan jawaban: ${err.message}. Teks jawaban tetap terlihat di bawah.`
+          : `Gagal membuat jawaban: ${err.message}`;
+        lastHostSpokeAt = Date.now();
+      }
       finally { button.disabled = false; setTimeout(maybeAnswerPendingChat, 0); }
     }
     button.addEventListener('click', () => answerComment(document.getElementById('viewer').value, document.getElementById('comment').value));
