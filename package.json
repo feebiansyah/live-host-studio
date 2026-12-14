@@ -6,7 +6,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/local-smoke.js && node tests/live-event-smoke.js && node tests/hud-reader-smoke.js && node tests/reply-timeout-smoke.js && node tests/v1-foundation.js && node tests/idle-scheduler-smoke.js"
+    "test": "node tests/local-smoke.js && node tests/live-event-smoke.js && node tests/hud-reader-smoke.js && node tests/reply-timeout-smoke.js && node tests/v1-foundation.js && node tests/idle-scheduler-smoke.js && node tests/model-comparison-smoke.js"
   },
   "dependencies": {
     "@andresaya/edge-tts": "^1.9.1",
