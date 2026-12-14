@@ -429,6 +429,7 @@
     let lastAuto = 0;
     let lastActivity = Date.now();
     let lastHostSpokeAt = Date.now();
+    let lastIdleAttemptAt = 0;
     let pendingAutoChat = null;
     let liveConnected = false;
     const previewMode = document.getElementById('previewMode');
@@ -580,7 +581,8 @@
       }).finally(() => { cancelSpeaking = null; finishTalking(); });
     }
     async function answerComment(viewer, comment, idlePrompt = false, gameEvent = false) {
-      const activityAtStart = lastActivity;
+      const chatAtStart = lastChatAt;
+      const reactionAtStart = lastReactionAt;
       const requestEpoch = pauseEpoch;
       button.disabled = true;
       if (!idlePrompt) lastAnswered = null;
@@ -597,7 +599,7 @@
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Tidak bisa menghubungi AI.');
         if ((hostPaused || pauseEpoch !== requestEpoch) && (idlePrompt || liveConnected)) return;
-        if (idlePrompt && lastActivity !== activityAtStart) return;
+        if (idlePrompt && (lastChatAt !== chatAtStart || lastReactionAt !== reactionAtStart)) return;
         answer.textContent = data.answer;
         if (!idlePrompt) lastAnswered = { comment, answer: data.answer };
         status.textContent = `AI menjawab dalam ${data.seconds || '?'} detik.`;
@@ -867,7 +869,12 @@
       if (event.type === 'status') {
         liveStatus.textContent = event.message;
         if (event.message.includes('terputus') || event.message.includes('dihentikan')) { liveConnected = false; pendingScoreReaction = null; pendingAutoChat = null; reactionQueue.length = 0; viewerLikes.clear(); likeProgress.textContent = 'Belum ada event like yang terbaca dalam sesi ini.'; }
-        if (event.message.startsWith('Terhubung ke LIVE')) { if (previewMode.checked) reactionQueue.length = 0; previewMode.checked = false; lastHostSpokeAt = Date.now(); }
+        if (event.message.startsWith('Terhubung ke LIVE')) {
+          liveConnected = true;
+          if (previewMode.checked) reactionQueue.length = 0;
+          previewMode.checked = false;
+          lastHostSpokeAt = Date.now();
+        }
         return;
       }
       if (event.type === 'follow') {
@@ -929,7 +936,6 @@
       }
       if (event.type !== 'chat') return;
       lastActivity = Date.now();
-      lastChatAt = lastActivity;
       const row = document.createElement('div');
       row.className = 'message';
       const text = document.createElement('span');
@@ -945,6 +951,7 @@
       messages.prepend(row);
       while (messages.children.length > 12) messages.lastElementChild.remove();
       const teamCommand = /^(indonesia|malaysia|1|2)$/i.test(event.comment.trim());
+      if (!teamCommand) lastChatAt = lastActivity;
       const now = Date.now();
       if (!hostPaused && document.getElementById('auto').checked && !teamCommand) {
         if (reactionQueue.some(item => item.type !== 'join') || button.disabled || speaking || now - lastAuto < 15000) pendingAutoChat = { viewer:event.viewer, comment:event.comment, at:now };
@@ -1019,11 +1026,23 @@
       }
       return idlePrompts[idleTurn++ % idlePrompts.length];
     }
+    const idleStatus = document.getElementById('idleStatus');
     setInterval(() => {
-      if (hostPaused || (!liveConnected && !previewMode.checked) || !idleChat.checked || reactionQueue.length || pendingAutoChat ||
-          pendingScoreReaction || pendingCarReaction || pendingBarReaction || button.disabled || speaking) return;
-      if (Date.now() - lastChatAt < 8000 || Date.now() - lastHostSpokeAt < setting(idleInterval) * 1000) return;
-      lastHostSpokeAt = Date.now();
+      if (hostPaused) { idleStatus.textContent = 'Fanny dijeda. Klik Lanjutkan Fanny agar bicara otomatis.'; return; }
+      if (!liveConnected && !previewMode.checked) { idleStatus.textContent = 'Komentar game otomatis aktif saat LIVE terhubung atau tes lokal dijalankan.'; return; }
+      if (!idleChat.checked) { idleStatus.textContent = 'Komentar game saat chat sepi dimatikan di Pengaturan lanjutan.'; return; }
+      if (button.disabled || speaking) { idleStatus.textContent = 'Fanny sedang membuat jawaban atau berbicara.'; return; }
+      if (pendingAutoChat || reactionQueue.some(item => item.type !== 'join') ||
+          pendingScoreReaction || pendingCarReaction || pendingBarReaction) {
+        idleStatus.textContent = 'Menunggu respons chat atau event LIVE yang lebih penting.';
+        return;
+      }
+      const wait = Math.max(8000 - (Date.now() - lastChatAt),
+        setting(idleInterval) * 1000 - (Date.now() - lastHostSpokeAt),
+        10000 - (Date.now() - lastIdleAttemptAt));
+      if (wait > 0) { idleStatus.textContent = `Komentar game berikutnya sekitar ${Math.ceil(wait / 1000)} detik lagi.`; return; }
+      lastIdleAttemptAt = Date.now();
+      idleStatus.textContent = 'Fanny sedang menyiapkan komentar tentang game…';
       answerComment('penonton', nextIdlePrompt(), true);
     }, 2000);
 
