@@ -574,11 +574,12 @@
       let completed = false;
       try {
         await new Promise((resolve, reject) => {
-          cancelSpeaking = resolve;
+          const timer = setTimeout(() => reject(new Error('Pemutaran suara terlalu lama.')), 35000);
+          cancelSpeaking = () => { clearTimeout(timer); resolve(); };
           player.onplay = () => { if (generation === audioGeneration) startTalking(); };
-          player.onended = resolve;
-          player.onerror = () => reject(new Error('Audio tidak bisa diputar.'));
-          player.play().catch(reject);
+          player.onended = () => { clearTimeout(timer); resolve(); };
+          player.onerror = () => { clearTimeout(timer); reject(new Error('Audio tidak bisa diputar.')); };
+          player.play().catch(err => { clearTimeout(timer); reject(err); });
         });
         completed = true;
       } finally {
@@ -620,13 +621,25 @@
       utterance.pitch = { normal:1, excited:1.04, hype:1.08, soft:0.98, annoyed:1.02 }[currentMood];
       const voice = speechSynthesis.getVoices().find(v => v.voiceURI === voiceSelect.value) || speechSynthesis.getVoices().find(v => /^id([-_]|$)/i.test(v.lang));
       if (voice) utterance.voice = voice;
-      await new Promise((resolve, reject) => {
-        cancelSpeaking = resolve;
-        utterance.onstart = startTalking;
-        utterance.onend = resolve;
-        utterance.onerror = event => reject(new Error(event.error || 'Browser gagal berbicara.'));
-        speechSynthesis.speak(utterance);
-      }).finally(() => { if (generation === audioGeneration) { cancelSpeaking = null; finishTalking(); } });
+      let completed = false;
+      try {
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error('Suara browser tidak selesai dalam 35 detik.')), 35000);
+          cancelSpeaking = () => { clearTimeout(timer); resolve(); };
+          utterance.onstart = () => { if (generation === audioGeneration) startTalking(); };
+          utterance.onend = () => { clearTimeout(timer); resolve(); };
+          utterance.onerror = event => { clearTimeout(timer); reject(new Error(event.error || 'Browser gagal berbicara.')); };
+          try { speechSynthesis.speak(utterance); }
+          catch (err) { clearTimeout(timer); reject(err); }
+        });
+        completed = true;
+      } finally {
+        if (generation === audioGeneration) {
+          cancelSpeaking = null;
+          if (completed) finishTalking();
+          else { speechSynthesis.cancel(); speaking = false; clearInterval(mouthTimer); resetExpression(); avatarEvent(false); }
+        }
+      }
     }
     async function answerComment(viewer, comment, idlePrompt = false, gameEvent = false) {
       const chatAtStart = lastChatAt;
@@ -641,7 +654,8 @@
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ gameProfileId:activeProfile.id, persona: personaInput.value, hostName: hostNameInput.value,
             hostAge:hostAgeInput.value, hostBio:hostBioInput.value, hostSpeech:hostSpeechInput.value, hostReactions:hostReactionsInput.value,
-            model: modelSelect.value, viewer, comment, idle: idlePrompt, event:gameEvent, examples, scores:activeScores(), scene:activeScene() })
+            model: modelSelect.value, viewer, comment, idle: idlePrompt, event:gameEvent, examples, scores:activeScores(), scene:activeScene() }),
+          signal:AbortSignal.timeout(43000)
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.error || 'Tidak bisa menghubungi AI.');
@@ -805,7 +819,8 @@
         const enabled = { gift:autoGifts.checked, follow:autoFollows.checked, like:autoLikes.checked, join:autoJoins.checked }[item.type];
         if (Date.now() - item.at > (item.type === 'join' ? 45000 : 60000) || !enabled) reactionQueue.splice(i, 1);
       }
-      if (!reactionQueue.length || button.disabled || speaking || Date.now() - lastChatAt < 4000 || Date.now() - lastReactionAt < 20000) return;
+      if (!reactionQueue.length || button.disabled || speaking || Date.now() - lastReactionAt < 20000 ||
+          (reactionQueue[0].type !== 'gift' && Date.now() - lastChatAt < 4000)) return;
       // A real chat takes precedence over social acknowledgements; gifts still go first.
       if (pendingAutoChat && reactionQueue[0].type !== 'gift') return;
       if (reactionQueue[0].type === 'join' && Date.now() - lastJoinGreetingAt < 35000) return;
@@ -1015,7 +1030,8 @@
     function maybeAnswerPendingChat() {
       if (!pendingAutoChat) return;
       if (hostPaused || !liveConnected || !document.getElementById('auto').checked || Date.now() - pendingAutoChat.at > 45000) { pendingAutoChat = null; return; }
-      if (button.disabled || speaking || reactionQueue.some(item => item.type === 'gift') || Date.now() - lastAuto < 15000) return;
+      const giftReady = reactionQueue.some(item => item.type === 'gift') && Date.now() - lastReactionAt >= 20000;
+      if (button.disabled || speaking || giftReady || Date.now() - lastAuto < 15000) return;
       const { viewer, comment } = pendingAutoChat;
       pendingAutoChat = null;
       lastAuto = Date.now();
