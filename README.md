@@ -11,6 +11,8 @@ Aplikasi lokal untuk Fanny, host VTuber AI di TikTok LIVE. Fondasi versi 1 ini m
 5. Di halaman utama, pilih game, pilih jendela jika pembacanya tersedia, lalu hubungkan akun saat LIVE. Tombol **Jeda Fanny** menghentikan respons otomatis sementara tanpa memutus koneksi. Untuk profil baru, buka **Atur game** di bawah kendali siaran.
 6. Pembacaan Wins otomatis hanya tersedia untuk Country Push; game lain memakai fakta yang disimpan tanpa klaim melihat layar.
 
+Untuk game baru, pilih **Zombie Runner** di panel. Delapan aksi gift dari pengaturan Asure yang diberikan operator sudah tercatat di [panduan Zombie Runner](docs/ZOMBIE-RUNNER.md). Panel akan menyembunyikan penanda skor Country Push saat game lain dipilih.
+
 `npm test` menjalankan tes lokal tanpa LIVE. Jangan jalankan tes ketika aplikasi sedang terbuka karena tes memakai port yang sama.
 
 ## Data dan batasan

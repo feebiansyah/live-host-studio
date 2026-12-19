@@ -20,6 +20,10 @@ const { openDatabase } = require('../src/storage/database');
   let db = openDatabase(dbFile);
   assert.equal(db.history()[0].viewer,'Rani');
   assert.equal(db.get('country-push').vision,'country-push');
+  const zombie = db.get('zombie-runner');
+  assert.equal(zombie.vision,'none');
+  assert.equal(zombie.giftActions.length,8);
+  assert.equal(zombie.giftActions.find(x => x.gifts.includes('Hand Heart')).action,'Meteor');
   const created = db.create({ name:'Flappy Bird', facts:'Penonton membantu burung melewati pipa.' });
   assert.equal(created.vision,'none');
   db.close();
@@ -44,6 +48,19 @@ const { openDatabase } = require('../src/storage/database');
     const root = 'http://127.0.0.1:8787';
     const list = await (await fetch(root+'/api/game-profiles')).json();
     assert.equal(list.profiles.find(x => x.id === created.id).name,'Flappy Bird');
+    assert.equal(list.profiles.find(x => x.id === 'zombie-runner').name,'Zombie Runner');
+    const askZombie = async comment => {
+      const response = await fetch(root+'/api/reply', { method:'POST', headers:{'content-type':'application/json'},
+        body:JSON.stringify({gameProfileId:'zombie-runner',viewer:'Tes',comment}) });
+      assert.equal(response.status,200);
+      return response.json();
+    };
+    assert.match((await askZombie('Kak, ini game apa?')).answer,/Zombie Runner.*Pahlawan.*Penjahat/);
+    assert.match((await askZombie('Hand Heart buat apa?')).answer,/Hand Heart.*Meteor.*Penjahat/);
+    assert.match((await askZombie('Heart buat apa?')).answer,/Heart.*Babi.*Penjahat/);
+    assert.match((await askZombie('Gift apa yang memicu Tornado?')).answer,/Tornado.*Super GG/);
+    assert.match((await askZombie('Rose buat apa?')).answer,/Rosa.*Roket pendorong/);
+    assert.doesNotMatch((await askZombie('Skor sekarang berapa?')).answer,/Indonesia|Malaysia/);
     const reply = await fetch(root+'/api/reply', { method:'POST', headers:{'content-type':'application/json'},
       body:JSON.stringify({ gameProfileId:created.id, comment:'Skor sekarang berapa?', viewer:'Tes',
         scores:{ indonesia:12,malaysia:0,at:Date.now() } }) });

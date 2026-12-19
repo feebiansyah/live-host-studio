@@ -804,6 +804,14 @@
         return { line:lines[joinTurn++ % lines.length], mood:'normal' };
       }
       const gift = cleanName(item.giftName, 'hadiah');
+      const mapped = activeProfile.giftActions?.find(rule => rule.gifts.some(name =>
+        name.toLocaleLowerCase('id') === gift.toLocaleLowerCase('id')));
+      if (mapped) {
+        const line = mapped.side === 'Pahlawan'
+          ? `Wah, ${who} kirim ${gift} buat ${mapped.action}, aksi Pahlawan! Makasih udah bantu gerombolan zombie.`
+          : `Eh, ${who} kirim ${gift} buat ${mapped.action}, aksi Penjahat! Kamu mau ngerjain zombie ya?`;
+        return { line, mood:mapped.coins >= 100 ? 'hype' : mapped.coins >= 20 ? 'excited' : 'normal' };
+      }
       const total = Number.isSafeInteger(item.totalCoins) && item.totalCoins > 0 ? item.totalCoins : null;
       const high = Math.max(setting(bigGift), setting(mediumGift) + 1);
       const countText = item.count > 1 ? `${item.count} ${gift}` : gift;
@@ -1130,9 +1138,12 @@
       gameProfileSelect.value = profile.id;
       gameFacts.value = profile.facts;
       newGameName.value = profile.builtIn ? '' : profile.name;
+      document.getElementById('countryPushScoreTools').hidden = !isCountryPush();
       document.getElementById('visionHelp').textContent = isCountryPush()
         ? 'Country Push: pilih jendela Asure. Pembaca mengenali Wins, mobil pendorong, dan arah bar VS. Jika gagal, tandai angka Wins manual.'
-        : `Belum ada pembaca layar untuk ${profile.name}. Host tetap dapat menjawab chat sesuai fakta game di bawah; tidak akan mengaku melihat skor.`;
+        : profile.id === 'zombie-runner'
+          ? 'Zombie Runner: Fanny mengenali aksi dari gift yang diterima. Pembaca layar belum tersedia, jadi jarak dan hasil permainan belum bisa disebut.'
+          : `Belum ada pembaca layar untuk ${profile.name}. Host tetap dapat menjawab chat sesuai fakta game di bawah; tidak akan mengaku melihat skor.`;
       if (!isCountryPush()) visionResult.textContent = `Belum ada pembaca layar untuk ${profile.name}. Host memakai fakta profil saja.`;
       document.getElementById('pickGame').disabled = !isCountryPush();
       document.getElementById('updateGameProfile').disabled = profile.builtIn;

@@ -39,6 +39,14 @@ const idleFallbacks = [
 ];
 function nextIdleFallback(profile) {
   if (profile.id === 'country-push') return idleFallbacks[idleFallbackTurn++ % idleFallbacks.length];
+  if (profile.id === 'zombie-runner') {
+    const topics = [
+      'Kalau di Zombie Runner, kamu lebih suka bantu gerombolan zombie maju atau malah kasih rintangan?',
+      'Roket pendorong sama tornado sama-sama di pihak Pahlawan. Kamu paling penasaran lihat yang mana?',
+      'Kira-kira gerombolan zombie bisa terus melaju kalau ada aksi Penjahat? Tebak dulu yuk.'
+    ];
+    return topics[idleFallbackTurn++ % topics.length];
+  }
   return `Di ${profile.name}, kira-kira strategi apa yang bakal kamu pilih buat ronde berikutnya?`;
 }
 let ocrWorkerPromise;
@@ -165,6 +173,11 @@ function validSpokenIndonesian(answer) {
 function isGameComment(comment, countryPush) {
   return /\b(game|permainan|main apa|cara (ikut|main)|skor|score|menang|kalah)\b/i.test(comment) ||
     countryPush && /\b(country push|tim|indonesia|malaysia|bus(?:nya)?|mobil(?:nya|ku|mu)?|dorong|gerak|macet|rose)\b/i.test(comment);
+}
+
+function mentionsPhrase(comment, phrase) {
+  const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[^\\p{L}])${escaped}(?:$|[^\\p{L}])`, 'iu').test(comment);
 }
 
 function asksWhyCarStopped(comment) {
@@ -337,7 +350,12 @@ async function reply(req, res) {
     const idle = input.idle === true;
     recordContext = { profileId:profile.id, viewer, input:comment };
     const gameEvent = idle && input.event === true;
+    const mentionedGift = (profile.giftActions || []).flatMap(rule => rule.gifts.map(name => ({rule,name})))
+      .filter(item => mentionsPhrase(comment,item.name))
+      .sort((a,b) => b.name.length - a.name.length)[0]?.rule;
+    const mentionedAction = profile.giftActions?.find(rule => mentionsPhrase(comment,rule.action));
     const gameRelated = idle || isGameComment(comment,countryPush) ||
+      Boolean(mentionedGift || mentionedAction) ||
       profile.name.toLowerCase().split(/\s+/).some(word => word.length > 3 && comment.toLowerCase().includes(word));
     if (!comment || !game) return send(res, 400, { error: 'Isi komentar dan keterangan game dahulu.' });
     const historyKey = viewer.toLowerCase();
@@ -412,6 +430,14 @@ async function reply(req, res) {
       ];
       return directReply(lines[gameIntroTurn++ % lines.length]);
     }
+    if (!idle && profile.id === 'zombie-runner' && asksGameIntro(comment))
+      return directReply('Ini Zombie Runner: gerombolan zombie berlari, dan gift bisa memicu aksi Pahlawan yang membantu atau Penjahat yang menghambat. Kamu mau dukung sisi mana?');
+    if (!idle && profile.id === 'zombie-runner' && mentionedGift &&
+        /\b(?:apa|efek|fungsi|aksi|buat|gunanya|jadi|ngapain|pahlawan|penjahat)\b/i.test(comment))
+      return directReply(`${mentionedGift.gifts[0]} memicu ${mentionedGift.action}, aksi ${mentionedGift.side} di pengaturan Zombie Runner ini.`);
+    if (!idle && profile.id === 'zombie-runner' && mentionedAction &&
+        /\b(?:gift|hadiah|apa|mana|cara|pemicu)\b/i.test(comment))
+      return directReply(`Aksi ${mentionedAction.action} di pihak ${mentionedAction.side} dipicu oleh gift ${mentionedAction.gifts[0]} di pengaturan ini.`);
     if (!idle && asksCurrentLeader(comment) && !/\b(?:unggul|tertinggal|ketinggalan)\s+berapa\b/i.test(comment)) {
       if (!countryPush) return directReply('Aku belum punya pembaca layar untuk game ini, jadi belum bisa memastikan siapa yang unggul.');
       const answer = hudLeader === 'indonesia' || hudLeader === 'malaysia'
@@ -450,8 +476,8 @@ async function reply(req, res) {
       .map(item => `Penonton: ${item.comment}\nHost: ${item.answer}`).join('\n');
     const reviewed = idle || needsCurrentFacts(comment) ? [] : store.reviewedExamples(profile.id,comment)
       .filter(item => validSpokenIndonesian(item.answer));
-    const examples = [...reviewed, ...matchedExamples(input.examples, comment).slice(0, 1),
-      ...matchedPlaybook(comment, idle)].slice(0, 3);
+    const examples = [...reviewed, ...(countryPush ? matchedExamples(input.examples, comment).slice(0, 1) : []),
+      ...(idle && !countryPush ? [] : matchedPlaybook(comment, idle))].slice(0, 3);
     const system = [
       'Perankan host VTuber AI perempuan dewasa yang sedang siaran langsung. Berbicara langsung kepada satu penonton seperti streamer Indonesia, bukan membacakan naskah promosi.',
       persona ? `Sifat karakter yang ditetapkan operator: ${persona}` : '',
@@ -475,7 +501,7 @@ async function reply(req, res) {
       'Penonton: "kok kamu kalah terus sih" Host: "Ih, jangan ngeledek dulu, aku lagi nyari cara buat comeback nih."',
       'Penonton: "hari ini capek banget" Host: "Duh, berat ya. Istirahat sebentar nggak apa-apa, aku temenin ngobrol."']),
       examples.length ? `Contoh jawaban untuk komentar serupa (koreksi operator didahulukan; ikuti maksud dan gayanya, jangan menyalin jika pertanyaannya berbeda):\n${examples.map(e => `Penonton: ${e.question}\nHost: ${e.answer}`).join('\n')}` : '',
-      `Jika membuka topik saat chat sepi, bicarakan hanya ${profile.name}: mekanik dari fakta operator, pilihan tim atau strategi, dan indikator layar yang benar-benar terverifikasi. Jangan bahas suasana chat, topik pribadi, tap, like, atau gift. Jangan mengaku melihat gerakan atau perubahan skor tanpa data baru.`,
+      `Jika membuka topik saat chat sepi, bicarakan hanya ${profile.name}: mekanik dari fakta operator dan prediksi penonton${countryPush ? ', termasuk pilihan tim' : ''}. Indikator layar hanya boleh disebut jika benar-benar terverifikasi. Jangan bahas suasana chat, topik pribadi, tap, like, atau gift. Jangan mengaku melihat gerakan atau perubahan skor tanpa data baru.`,
       'Gunakan panduan Fanny: jika ada dukungan nyata, terima kasih secara personal tanpa berulang meminta gift; jika dikritik, akui kesalahan tanpa defensif; jika ditanya VTuber lain, jangan mengarang hubungan atau rencana kolaborasi. Contoh berikut adalah gaya respons, bukan ucapan wajib atau fakta baru.',
       gameRelated
         ? `Hanya untuk pertanyaan tentang game, ini fakta yang diketahui: ${game}. ${seenScores} ${seenHud} ${seenCars} Jangan menebak kondisi permainan saat ini atau arti angka meter.`
@@ -505,7 +531,7 @@ async function reply(req, res) {
               { role: 'user', content: idle
                 ? gameEvent
                   ? `Pembacaan game baru menunjukkan: ${comment} Bereaksi spontan seperti host LIVE dalam satu kalimat singkat. Jangan mengarang alasan perubahan, aksi mobil, hadiah, atau nama penonton. Ucapan terakhir yang tidak boleh diulang: ${recentAnswers.slice(-3).join(' | ')}${attempt ? '\nTulis ulang dalam bahasa Indonesia.' : ''}`
-                  : `Buat ucapan singkat tentang game ${profile.name} saja. Tema usulan: ${comment}\nJika tidak ada indikator baru yang terverifikasi, ajak penonton memilih tim atau memprediksi strategi tanpa mengarang kejadian layar. Jangan mengalihkan ke obrolan pribadi, tap, like, atau gift. Beberapa ucapan host terakhir yang tidak boleh diulang: ${recentAnswers.slice(-3).join(' | ')}${attempt ? '\nTulis ulang hanya dalam bahasa Indonesia dengan huruf Latin dan tetap bahas game.' : ''}`
+                  : `Buat ucapan singkat tentang game ${profile.name} saja. Tema usulan: ${comment}\nJika tidak ada indikator baru yang terverifikasi, ajak penonton memprediksi atau memilih aksi yang sesuai fakta profil tanpa mengarang kejadian layar. Jangan mengalihkan ke obrolan pribadi, tap, like, atau gift. Beberapa ucapan host terakhir yang tidak boleh diulang: ${recentAnswers.slice(-3).join(' | ')}${attempt ? '\nTulis ulang hanya dalam bahasa Indonesia dengan huruf Latin dan tetap bahas game.' : ''}`
                 : `${context ? `Obrolan sebelumnya dengan penonton ini:\n${context}\n` : ''}${gameRelated ? `Beberapa ucapan host terakhir yang tidak boleh diulang: ${recentAnswers.slice(-3).join(' | ')}\n` : ''}Penonton bernama ${viewer} menulis: ${comment}\nBalas komentar terakhir ini secara langsung.${attempt ? ' Jawaban sebelumnya melenceng atau mengarang pengalaman; tulis ulang singkat, tetap pada topik, tanpa menyebut nama penonton jika tidak perlu.' : ''}` }
             ]
           }),
