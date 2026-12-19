@@ -123,12 +123,23 @@ async function main() {
       hostName:'Fanny', hostAge:'21', hostBio:'Fanny suka game interaktif.',
       hostSpeech:'Pakai aku-kamu.', hostReactions:'Boleh pura-pura sebal jika diledek.',
       viewer:'Rani', model:'qwen2.5:7b-instruct' };
+    const unverifiedLead = await post('/api/reply', { ...input, comment:'Indonesia unggul berapa sekarang?' });
+    assert.equal(unverifiedLead.source, 'direct');
+    assert.match(unverifiedLead.answer, /belum kebaca/i);
+    assert.equal(requests.length, 0, 'Unverified score must not be sent to the model');
+    const verifiedLead = await post('/api/reply', { ...input, comment:'Indonesia unggul berapa sekarang?',
+      scores:{ indonesia:2, malaysia:1, at:Date.now() } });
+    assert.equal(verifiedLead.source, 'direct');
+    assert.match(verifiedLead.answer, /Indonesia 2, Malaysia 1/);
+    const recommended = await post('/api/reply', { ...input, model:undefined, comment:'aku lagi sedih' });
+    assert.equal(recommended.mood, 'soft');
+    assert.equal(requests.at(-1).model, 'qwen3:4b-instruct');
     const name = await post('/api/reply', { ...input, comment:'nama kamu siapa?' });
     assert.match(name.answer, /Fanny/);
-    assert.equal(requests.length, 0, 'Name should not call model');
+    assert.equal(requests.length, 1, 'Name should not call model');
     const age = await post('/api/reply', { ...input, comment:'umur kamu berapa?' });
     assert.match(age.answer, /21/);
-    assert.equal(requests.length, 0, 'Known age should be answered immediately');
+    assert.equal(requests.length, 1, 'Known age should be answered immediately');
     const sadness = await post('/api/reply', { ...input, comment:'aku lagi sedih' });
     assert.equal(sadness.mood, 'soft');
     assert.match(requests.at(-1).messages[0].content, /Pakai aku-kamu/);

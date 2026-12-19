@@ -4,7 +4,7 @@ Aplikasi lokal untuk Fanny, host VTuber AI di TikTok LIVE. Fondasi versi 1 ini m
 
 ## Menjalankan di Windows
 
-1. Gunakan Node.js 24 atau lebih baru (`node --version`). Jalankan Ollama dan pastikan model `qwen2.5:7b-instruct` tersedia.
+1. Gunakan Node.js 24 atau lebih baru (`node --version`). Jalankan Ollama dan pastikan model `qwen3:4b-instruct` tersedia (`ollama pull qwen3:4b-instruct`). Model `qwen2.5:7b-instruct` tetap dapat dipilih secara manual.
 2. Tutup `start-host.bat` dari project demo. Kedua aplikasi memakai port `8787` dan tidak bisa berjalan bersamaan.
 3. Di folder `C:\live-host-studio`, jalankan `setup.bat` sekali untuk memasang dependensi, lalu `start-host.bat`.
 4. Buka `http://127.0.0.1:8787`. Overlay untuk LIVE Studio tetap `http://127.0.0.1:8787/overlay`.

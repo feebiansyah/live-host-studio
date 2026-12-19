@@ -16,8 +16,8 @@ const HOST = '127.0.0.1';
 const PORT = 8787;
 const ROOT = __dirname;
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://127.0.0.1:11434/api/chat';
-const DEFAULT_MODEL = 'qwen2.5:7b-instruct';
-const MODELS = new Set([DEFAULT_MODEL, 'qwen3:4b-instruct']);
+const DEFAULT_MODEL = 'qwen3:4b-instruct';
+const MODELS = new Set([DEFAULT_MODEL, 'qwen2.5:7b-instruct']);
 let busy = false;
 let voiceBusy = false;
 let liveConnection = null;
@@ -202,7 +202,8 @@ function viewerLeaving(comment) {
 }
 
 function asksCurrentScore(comment) {
-  return /\b(?:berapa|sekarang|udah|sudah|siapa)\b.{0,35}\b(?:skor|score|wins|menang)\b|\b(?:skor|score|wins|menang)\b.{0,35}\b(?:berapa|sekarang|udah|sudah)\b/i.test(comment);
+  return /\b(?:berapa|sekarang|udah|sudah|siapa)\b.{0,35}\b(?:skor|score|wins|menang)\b|\b(?:skor|score|wins|menang)\b.{0,35}\b(?:berapa|sekarang|udah|sudah)\b/i.test(comment) ||
+    /\b(?:indonesia|malaysia|tim(?:nya)?)\b.{0,30}\b(?:unggul|tertinggal|ketinggalan)\s+berapa\b/i.test(comment);
 }
 
 function asksCurrentLeader(comment) {
@@ -411,7 +412,7 @@ async function reply(req, res) {
       ];
       return directReply(lines[gameIntroTurn++ % lines.length]);
     }
-    if (!idle && asksCurrentLeader(comment)) {
+    if (!idle && asksCurrentLeader(comment) && !/\b(?:unggul|tertinggal|ketinggalan)\s+berapa\b/i.test(comment)) {
       if (!countryPush) return directReply('Aku belum punya pembaca layar untuk game ini, jadi belum bisa memastikan siapa yang unggul.');
       const answer = hudLeader === 'indonesia' || hudLeader === 'malaysia'
         ? `Di indikator dorongan, ${hudLeader === 'indonesia' ? 'Indonesia' : 'Malaysia'} lagi unggul. Tapi itu belum berarti menang ronde ya.`

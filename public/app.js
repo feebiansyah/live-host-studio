@@ -361,7 +361,15 @@
       showExampleCount('Semua contoh di browser ini dihapus.');
     });
     showExampleCount();
-    modelSelect.value = localStorage.getItem('vtuberModel') || 'qwen2.5:7b-instruct';
+    // The comparison selected Qwen 3 for this host. Migrate the previous
+    // default once; a later manual selection remains the operator's choice.
+    if (localStorage.getItem('vtuberModelDefaultV2') !== 'qwen3:4b-instruct') {
+      const previousModel = localStorage.getItem('vtuberModel');
+      if (!previousModel || previousModel === 'qwen2.5:7b-instruct')
+        localStorage.setItem('vtuberModel', 'qwen3:4b-instruct');
+      localStorage.setItem('vtuberModelDefaultV2', 'qwen3:4b-instruct');
+    }
+    modelSelect.value = localStorage.getItem('vtuberModel') || 'qwen3:4b-instruct';
     // Apply the requested Fanny profile once, including on browsers that had
     // an older name saved. Later edits continue to persist normally.
     if (localStorage.getItem('vtuberProfileVersion') !== 'fanny-v1') {
