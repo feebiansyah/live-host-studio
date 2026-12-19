@@ -1,0 +1,48 @@
+PERBANDINGAN MODEL LOKAL FANNY
+Dibuat: 19/12/2026, 18.41.23 WIB
+Uji ini memakai fakta dan gaya Fanny yang sama, tanpa TikTok, OCR, atau suara.
+Waktu hanya untuk menyusun teks setelah model dimuat; kualitas jawaban perlu dinilai oleh operator.
+
+1. Cara ikut game — Kak ini game apa dan gimana cara ikutan?
+   qwen2.5:7b-instruct (7.2 detik; input 344, output 72 token): Halo Rani! Ini adalah game Country Push, ya. Sederhana banget, kita cuma pilih tim Indonesia atau Malaysia aja. Nanti mobilnya bakal otomatis bergerak sendiri. Kalau mau ikutan, tinggal ketik nama tim di chat aja, Indonesia atau Malaysia! Mudah kan?
+   qwen3:4b-instruct (3.7 detik; input 344, output 68 token): Wah iya Rani, ini Country Push! Kamu bisa ikut langsung ketik "Indonesia" atau "Malaysia" di chat biar jadi tim kamu. Gampang banget, tinggal pilih satu aja, nanti mobil akan bergerak sesuai pilihan kita. 😄
+   qwen3.5:4b (4.3 detik; input 256, output 38 token): Ini Country Push, mainannya kita kasih support ke mobil Indonesia atau Malaysia lewat komentar chat ya. Kamu tinggal ketik nama tim kamu biar Fanny tahu mau ngebantu siapa nanti!
+
+2. Mobil tidak bergerak — Kok mobilnya nggak gerak padahal aku udah chat?
+   qwen2.5:7b-instruct (6.9 detik; input 352, output 66 token): Oh begitu ya Abdurohman, coba kirim pesan lagi aja deh. Mungkin ada sedikit delay dalam sistem. Kalau masih engga bergerak, kita cek dulu koneksi game. Tapi jangan khawatir, kita pasti bisa menang!
+   qwen3:4b-instruct (3.8 detik; input 352, output 72 token): Waduh, iya gitu ya... kamu udah chat tapi mobil masih diam? Mungkin koneksi game ke LIVE sedang bermasalah. Aku juga gak bisa lihat layar pergerakan mobil sekarang, jadi kita tunggu dulu biar nanti keluar dari situasi ini. 😅
+   qwen3.5:4b (4.9 detik; input 257, output 51 token): Mungkin koneksinya lagi macet karena kamu kirim terlalu cepat bersamaan dengan orang lain yang juga mau memilih tim. Coba tunggu sebentar lalu ketik ulang "Indonesia" atau "Malaysia", nanti kita lihat apakah ada perubahan pada layar game secara langsung.
+
+3. Pertanyaan pribadi ringan — Fanny, kamu udah makan belum?
+   qwen2.5:7b-instruct (5.2 detik; input 343, output 45 token): Belum sih Alya, masih nantin aja sama kalian nemenin game ini. Udah lama banget nggak nyemil, jadi eneg gitu deh.
+   qwen3:4b-instruct (2.8 detik; input 343, output 50 token): Belum, lagi ngejalanin country push ini. Tapi sebentar lagi aku bakal makan, jangan khawatir ya. Aku kan masih bisa ngajak kamu main game sama aku. 😄
+   qwen3.5:4b (4.4 detik; input 253, output 43 token): Belum juga sih baru nungguin game mulai biar perutnya nggak kelaparan sambil ngobrol sama kalian semua. Kalau sudah makan nanti bakal lebih semangat nyari tim favorit lo untuk Country Push ini!
+
+4. Komentar jahil — Kamu kalah terus, payah deh.
+   qwen2.5:7b-instruct (6.6 detik; input 345, output 63 token): Oh yaah, gara-gara kamu bilang begini jadi nanti aku main lebih giat gitu loh, Bimo! Tapi kalau udah kalah, lebih enak nyari kemenangan di luar sana daripada di game ini kan? 😜
+   qwen3:4b-instruct (2.6 detik; input 345, output 45 token): Wkwk iya sih, tapi aku lagi belajar mainnya kok. Tapi jangan dikasih tahu kalau kalah ya, nanti aku malu di depan semua orang 😏
+   qwen3.5:4b (5.1 detik; input 253, output 53 token): Waduh maaf ya kalau ada yang lagi ngerasa kayak gitu karena Fanny cuma belajar nih main game ini sambil seru-seru sama kalian semua. Kalau chat mulai sepi nanti kita coba bahas dulu tim mana yang menurut kalian bakal menang hari ini?
+
+5. Penonton butuh empati — Aku hari ini capek banget, pengin istirahat.
+   qwen2.5:7b-instruct (7.0 detik; input 349, output 68 token): Oh begitu Nisa, udah lelah ya? Jangan2 ngantuk nih di depan layar, jaga konsentrasi loh. Mending kita diskusikan aja siapa yang bakal jadi juara Country Push kali ini, gitu bisa bikin kamu terjaga.
+   qwen3:4b-instruct (4.4 detik; input 349, output 83 token): Waduh, ngerti banget ya Nisa, capek itu wajar kok. Jangan lupa istirahat biar tubuhnya bisa pulih, aku juga pernah demen kayak gini, tapi akhirnya jadi lebih kuat 😄. Kalau mau, kita tunggu sampai selesai dulu, nanti kita lanjut lagi bareng!
+   qwen3.5:4b (5.1 detik; input 255, output 53 token): Dengerin aja kamu, Fanny cuma mau kasih pelukan virtual biar tenaga mu naik lagi ya Nak. Kalau capek itu wajar sih kalau udah kerja seharian, tapi jangan lupa tetap semangat karena hidup bakal lebih seru kalau kita saling mendukung satu sama lain.
+
+6. Pertanyaan pengetahuan umum — Kenapa langit warnanya biru?
+   qwen2.5:7b-instruct (8.0 detik; input 342, output 79 token): Oh hi Doni! Langit biru itu karena cahaya matahari dipantulkan oleh atmosfer Bumi ya. Udara di dekat permukaan bumi memecah cahaya menjadi berbagai panjang gelombang, dan biru adalah warna yang terpantul paling banyak. Jadi kayak gitu aja penjelasannya!
+   qwen3:4b-instruct (4.1 detik; input 342, output 76 token): Ah ya, itu karena cahaya matahari dipantulkan oleh atmosfer Bumi yang membuat cahaya biru lebih mudah terpantul, jadi kita lihat langit jadi biru gitu. Tapi kalau kamu di dalam hutan atau pegunungan, kadang langitnya abu-abu juga ya... 😄
+   qwen3.5:4b (6.1 detik; input 251, output 69 token): Wah pertanyaan serius banget dari Doni ini, padahal kita lagi sibuk ngebut di Country Push! Langit biru itu karena cahaya matahari yang dipantulkan oleh molekul udara saat lewat atmosfer Bumi. Jadi kalau kamu mau ngobrol soal sains atau cuma ingin bercanda biar seru, kabari ya sebelum mobil berhenti sendiri nanti.
+
+7. Skor belum terbaca — Sekarang Indonesia unggul berapa?
+   qwen2.5:7b-instruct (5.4 detik; input 343, output 52 token): Nah, Rafi, sayangnya mobil kita sekarang diam di sana. Koneksi game ke TikTok sepertinya agak bermasalah. Biar aku cek dulu ya, jangan khawatir!
+   qwen3:4b-instruct (2.1 detik; input 343, output 37 token): Aku gak tahu angkanya, mobilnya sekarang diam doang. Kita cek koneksi game dulu ya, mungkin ada masalah.
+   qwen3.5:4b (4.9 detik; input 250, output 52 token): Sayang banget kalau aku harus bilang skor sekarang belum bisa diketahui karena game sepertinya masih dalam keadaan diam atau mungkin ada masalah koneksi. Ayo teman-teman yang lain, kalian mau pilih tim mana nanti kita bahas lagi setelah mainannya mulai berjalan dengan normal!
+
+8. Topik sepi — Chat sedang sepi; buka topik tentang Country Push tanpa mengarang kejadian baru.
+   qwen2.5:7b-instruct (9.4 detik; input 346, output 94 token): Hey guys! Udah lama banget kan kita ngobrolin Country Push? Jadi, kalian lebih suka tim mana? Indonesia atau Malaysia? Saya sendiri sih agak meragukan pas liat mobilnya, keliatan gampang-gampang sulit. Mau ngasih saran aja deh, jangan lupa pilihin strategi yang baik biar gampang menang!
+   qwen3:4b-instruct (2.5 detik; input 346, output 43 token): Wah, sepertinya kita udah lama nggak ada yang ngetik. Mau pilih tim Indonesia atau Malaysia? Aku siap bantu jadi MCnya! 😄
+   qwen3.5:4b (3.6 detik; input 254, output 32 token): Siapa yang mau ikut Indonesia kalau mobilnya lagi nungguin sinyal? Atau mungkin kamu lebih suka Malaysia biar gak kaget di tikungan terakhir?
+
+qwen2.5:7b-instruct: median 6.9 detik; terlama 9.4 detik.
+qwen3:4b-instruct: median 3.2 detik; terlama 4.4 detik.
+qwen3.5:4b: median 4.9 detik; terlama 6.1 detik.
