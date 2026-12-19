@@ -23,11 +23,18 @@ const { openDatabase } = require('../src/storage/database');
   const zombie = db.get('zombie-runner');
   assert.equal(zombie.vision,'none');
   assert.equal(zombie.giftActions.length,8);
+  assert.match(zombie.facts,/GG 1 = Babi/);
   assert.equal(zombie.giftActions.find(x => x.gifts.includes('Hand Heart')).action,'Meteor');
   const created = db.create({ name:'Flappy Bird', facts:'Penonton membantu burung melewati pipa.' });
   assert.equal(created.vision,'none');
   db.close();
+  // Existing installations already have the previous built-in facts in SQLite.
+  const old = new DatabaseSync(dbFile);
+  old.prepare('UPDATE game_profiles SET facts=? WHERE id=?').run('Pemetaan lama: Rosa 10, Heart 1.','zombie-runner');
+  old.close();
   db = openDatabase(dbFile);
+  assert.match(db.get('zombie-runner').facts,/Rose 1 koin = Roket pendorong/);
+  assert.doesNotMatch(db.get('zombie-runner').facts,/Rosa 10|Heart 1 = Babi/);
   assert.equal(db.get(created.id).name,'Flappy Bird');
   assert.throws(() => db.update('country-push',{name:'Salah',facts:'Ubah'}),/bawaan/);
   db.record({profileId:created.id,viewer:'Tes',input:'Belum ngantuk kak?',answer:'Belum, masih seru ngobrol.',source:'model'});
@@ -57,9 +64,12 @@ const { openDatabase } = require('../src/storage/database');
     };
     assert.match((await askZombie('Kak, ini game apa?')).answer,/Zombie Runner.*Pahlawan.*Penjahat/);
     assert.match((await askZombie('Hand Heart buat apa?')).answer,/Hand Heart.*Meteor.*Penjahat/);
-    assert.match((await askZombie('Heart buat apa?')).answer,/Heart.*Babi.*Penjahat/);
+    assert.match((await askZombie('GG buat apa?')).answer,/GG.*Babi.*Penjahat/);
+    assert.match((await askZombie('Super GG buat apa?')).answer,/Super GG.*Tornado.*Pahlawan/);
+    assert.match((await askZombie('Embrace Destiny buat apa?')).answer,/Embrace Destiny.*Mobil pemadam/);
+    assert.match((await askZombie('Bouquet Flower buat apa?')).answer,/Bouquet Flower.*B-52/);
     assert.match((await askZombie('Gift apa yang memicu Tornado?')).answer,/Tornado.*Super GG/);
-    assert.match((await askZombie('Rose buat apa?')).answer,/Rosa.*Roket pendorong/);
+    assert.match((await askZombie('Rose buat apa?')).answer,/Rose.*Roket pendorong/);
     assert.doesNotMatch((await askZombie('Skor sekarang berapa?')).answer,/Indonesia|Malaysia/);
     const reply = await fetch(root+'/api/reply', { method:'POST', headers:{'content-type':'application/json'},
       body:JSON.stringify({ gameProfileId:created.id, comment:'Skor sekarang berapa?', viewer:'Tes',

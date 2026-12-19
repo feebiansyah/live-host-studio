@@ -15,7 +15,7 @@ const defaultProfiles = [
   {
     id: 'zombie-runner',
     name: 'Zombie Runner',
-    facts: 'Zombie Runner di Asure: gerombolan zombie berlari menuju tujuan. Aksi Pahlawan membantu laju gerombolan; aksi Penjahat menghambatnya. Gift yang diatur operator: Rosa 10 koin = Roket pendorong (Pahlawan); Heart 1 = Babi (Penjahat); Traffic Cone 20 = Mobil pemadam (Pahlawan); Perfume 20 = Kereta barang (Penjahat); Doughnut 30 = Helikopter penyelamat (Pahlawan); Capybara 30 = B-52 (Penjahat); Super GG 100 = Tornado (Pahlawan); Hand Heart 100 = Meteor (Penjahat). Like dan chat dapat dikonfigurasi di Asure, tetapi aturan spesifiknya belum diberikan. Host tidak melihat jarak, kemenangan, atau akibat aksi di layar.',
+    facts: 'Zombie Runner di Asure: gerombolan zombie berlari menuju tujuan. Aksi Pahlawan membantu laju gerombolan; aksi Penjahat menghambatnya. Gift yang diatur operator: Rose 1 koin = Roket pendorong (Pahlawan); GG 1 = Babi (Penjahat); Embrace Destiny 20 = Mobil pemadam (Pahlawan); Perfume 20 = Kereta barang (Penjahat); Doughnut 30 = Helikopter penyelamat (Pahlawan); Bouquet Flower 30 = B-52 (Penjahat); Super GG 100 = Tornado (Pahlawan); Hand Heart 100 = Meteor (Penjahat). Like dan chat dapat dikonfigurasi di Asure, tetapi aturan spesifiknya belum diberikan. Host tidak melihat jarak, kemenangan, atau akibat aksi di layar.',
     vision: 'none',
     teams: [],
     joinLine: 'Lagi Zombie Runner nih; kamu mau bantu zombie maju atau ganggu dengan rintangan?',
@@ -26,12 +26,12 @@ const defaultProfiles = [
       'Ajak penonton menyebut aksi Pahlawan atau Penjahat favoritnya dari fakta profil Zombie Runner.'
     ],
     giftActions: [
-      { gifts:['Rosa','Rose'], action:'Roket pendorong', side:'Pahlawan', coins:10 },
-      { gifts:['Heart'], action:'Babi', side:'Penjahat', coins:1 },
-      { gifts:['Traffic Cone'], action:'Mobil pemadam', side:'Pahlawan', coins:20 },
+      { gifts:['Rose'], action:'Roket pendorong', side:'Pahlawan', coins:1 },
+      { gifts:['GG'], action:'Babi', side:'Penjahat', coins:1 },
+      { gifts:['Embrace Destiny'], action:'Mobil pemadam', side:'Pahlawan', coins:20 },
       { gifts:['Perfume'], action:'Kereta barang', side:'Penjahat', coins:20 },
       { gifts:['Doughnut'], action:'Helikopter penyelamat', side:'Pahlawan', coins:30 },
-      { gifts:['Capybara'], action:'B-52', side:'Penjahat', coins:30 },
+      { gifts:['Bouquet Flower'], action:'B-52', side:'Penjahat', coins:30 },
       { gifts:['Super GG'], action:'Tornado', side:'Pahlawan', coins:100 },
       { gifts:['Hand Heart'], action:'Meteor', side:'Penjahat', coins:100 }
     ]

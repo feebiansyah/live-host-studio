@@ -6,16 +6,16 @@ Asure menjalankan game dan memproses event-nya sendiri. Fanny membaca event TikT
 
 | Gift pada gambar operator | Koin pada gambar | Aksi Asure | Pihak |
 | --- | ---: | --- | --- |
-| Rosa | 10 | Roket pendorong | Pahlawan |
-| Heart | 1 | Babi | Penjahat |
-| Traffic Cone | 20 | Mobil pemadam | Pahlawan |
+| Rose | 1 | Roket pendorong | Pahlawan |
+| GG | 1 | Babi | Penjahat |
+| Embrace Destiny | 20 | Mobil pemadam | Pahlawan |
 | Perfume | 20 | Kereta barang | Penjahat |
 | Doughnut | 30 | Helikopter penyelamat | Pahlawan |
-| Capybara | 30 | B-52 | Penjahat |
+| Bouquet Flower | 30 | B-52 | Penjahat |
 | Super GG | 100 | Tornado | Pahlawan |
 | Hand Heart | 100 | Meteor | Penjahat |
 
-Fanny menerima nama **Rose** sebagai padanan Rosa saat event TikTok memakai bahasa Inggris. Nama Heart dan Hand Heart dibedakan. Ucapan host menyebut gift, aksi, dan pihak yang dipilih penonton, tetapi tidak menyatakan aksi itu sudah muncul di layar atau menang. Harga koin di panel Fanny tetap berasal dari event TikTok atau pengaturan harga manual; angka dalam tabel ini dipakai untuk gaya reaksi, bukan untuk menagih gift.
+Pemetaan lama Rosa, Heart, Traffic Cone, dan Capybara sudah diganti mengikuti gambar terbaru. Nama **GG** dan **Super GG** dibedakan. Ucapan host menyebut gift, aksi, dan pihak yang dipilih penonton, tetapi tidak menyatakan aksi itu sudah muncul di layar atau menang. Harga koin di panel Fanny tetap berasal dari event TikTok atau pengaturan harga manual; angka dalam tabel ini dipakai untuk gaya reaksi, bukan untuk menagih gift.
 
 Asure menyebut Zombie Runner sebagai lari gerombolan zombie; Pahlawan dan tornado membantu laju, sementara Penjahat seperti babi, B-52, dan meteor melawan. Sumber: [Katalog resmi Asure](https://asure.live/juegos). Pemetaan gift yang lebih spesifik dalam tabel berasal dari tangkapan layar pengaturan Asure yang diberikan operator.
 

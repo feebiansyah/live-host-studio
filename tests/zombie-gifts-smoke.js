@@ -21,5 +21,7 @@ for (const rule of profile.giftActions) {
     'a gift event alone does not confirm a visible game outcome');
 }
 assert.match(context.reactionLine({type:'gift',viewer:'Rani',giftName:'Rose',count:1}).line,/Roket pendorong/);
+assert.match(context.reactionLine({type:'gift',viewer:'Rani',giftName:'GG',count:1}).line,/Babi/);
+assert.match(context.reactionLine({type:'gift',viewer:'Rani',giftName:'Super GG',count:1}).line,/Tornado/);
 assert.match(context.reactionLine({type:'gift',viewer:'Rani',giftName:'Hand Heart',count:1}).line,/Meteor/);
 console.log('PASS: Zombie Runner gift reactions match all eight operator mappings');
